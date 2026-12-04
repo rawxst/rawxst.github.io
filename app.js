@@ -112,7 +112,7 @@
 
       document.getElementById("vol-on-icon").classList.toggle("hidden", m.muted || m.volume === 0);
       document.getElementById("vol-off-icon").classList.toggle("hidden", !m.muted && m.volume > 0);
-      document.getElementById("music-seek-row").classList.toggle("hidden", m.mode !== "file");
+      document.getElementById("music-seek-row").classList.toggle("hidden", m.mode === "synth");
     },
     onProgress: ({ current, duration, percent, isSynth }) => {
       if (isSynth) return;
@@ -587,7 +587,7 @@
       renderMusicCover();
       musicEngine.title = state.music.title;
       musicEngine.artist = state.music.artist;
-      if (item.previewUrl && !state.music.audioUrl && !appleEmbedExpanded) {
+      if (item.previewUrl && !state.music.audioUrl && !state.music.youtubeUrl && !appleEmbedExpanded) {
         const shouldResume = musicEngine.isPlaying;
         musicEngine.configure({
           ...state.music,
@@ -704,6 +704,7 @@
     form.discordStatus.value = state.discord.status || "dnd";
     form.discordStatusLine.value = state.discord.statusLine || "";
 
+    form.youtubeUrl.value = state.music.youtubeUrl || "";
     form.appleMusicUrl.value = state.music.appleMusicUrl || "";
     form.musicAudioUrl.value = state.music.audioUrl || "";
     form.musicCoverUrl.value = state.music.coverUrl || "";
@@ -1027,11 +1028,17 @@
     state.discord.statusLine = form.discordStatusLine.value.trim();
 
     const prevAudio = state.music.audioUrl;
+    const prevYoutube = state.music.youtubeUrl;
     const prevApple = state.music.appleMusicUrl;
+    let rawYoutubeUrl = form.youtubeUrl.value.trim();
     let rawAppleUrl = form.appleMusicUrl.value.trim();
     let rawAudioUrl = form.musicAudioUrl.value.trim();
     if (!rawAppleUrl && parseAppleMusicUrl(rawAudioUrl)) {
       rawAppleUrl = rawAudioUrl;
+      rawAudioUrl = "";
+    }
+    if (!rawYoutubeUrl && window.MusicEngine.parseYoutubeId(rawAudioUrl)) {
+      rawYoutubeUrl = rawAudioUrl;
       rawAudioUrl = "";
     }
     if (rawAppleUrl && !parseAppleMusicUrl(rawAppleUrl)) {
@@ -1039,6 +1046,7 @@
       return;
     }
 
+    state.music.youtubeUrl = rawYoutubeUrl;
     state.music.appleMusicUrl = rawAppleUrl;
     state.music.audioUrl = rawAudioUrl;
     state.music.coverUrl = form.musicCoverUrl.value.trim();
@@ -1065,7 +1073,7 @@
     updateTimespanLabel();
     renderGames();
 
-    if (!state.music.appleMusicUrl && (prevAudio !== state.music.audioUrl || state.music.audioUrl)) {
+    if (prevAudio !== state.music.audioUrl || prevYoutube !== state.music.youtubeUrl) {
       const wasPlaying = musicEngine.isPlaying;
       musicEngine.configure(state.music);
       if (wasPlaying) musicEngine.play();

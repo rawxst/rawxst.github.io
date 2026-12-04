@@ -43,6 +43,7 @@ window.RAWXST_CONFIG = {
 
   music: {
     appleMusicUrl: "https://music.apple.com/in/album/before-you-go/6800871785?i=6800871790",
+    youtubeUrl: "https://www.youtube.com/watch?v=HYHZoOB7a2s",
     coverUrl: "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/c2/79/65/c2796545-90bc-a06a-938c-b721d94c9bad/859744043084_cover.jpg/600x600bb.jpg",
     audioUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/f0/84/80/f08480d5-8ac2-8cf3-b6eb-6338dc26d993/mzaf_15608382341752265795.plus.aac.p.m4a",
     title: "before you go",

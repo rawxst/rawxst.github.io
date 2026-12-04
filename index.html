@@ -97,7 +97,7 @@
             <span id="music-duration" class="music-time">0:00</span>
           </div>
 
-          <!-- Clean Visitor Playback Controls -->
+          <!-- Clean Visitor Playback Controls (Play/Pause centered) -->
           <div class="music-controls-row">
             <div class="transport-left">
               <button id="music-restart-btn" class="icon-transport-btn" type="button" title="Restart from start" aria-label="Restart track">
@@ -106,17 +106,17 @@
                   <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
                 </svg>
               </button>
-
-              <button id="music-play-btn" class="play-pill-btn" type="button" aria-label="Play or pause">
-                <svg id="play-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <polygon points="7,5 19,12 7,19"/>
-                </svg>
-                <svg id="pause-icon" class="hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <rect x="6.5" y="5" width="3.8" height="14" rx="1"/><rect x="13.7" y="5" width="3.8" height="14" rx="1"/>
-                </svg>
-                <span id="play-label">Play</span>
-              </button>
             </div>
+
+            <button id="music-play-btn" class="play-pill-btn" type="button" aria-label="Play or pause">
+              <svg id="play-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <polygon points="7,5 19,12 7,19"/>
+              </svg>
+              <svg id="pause-icon" class="hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <rect x="6.5" y="5" width="3.8" height="14" rx="1"/><rect x="13.7" y="5" width="3.8" height="14" rx="1"/>
+              </svg>
+              <span id="play-label">Play</span>
+            </button>
 
             <div class="transport-right">
               <button id="music-mute-btn" class="icon-transport-btn" type="button" aria-label="Mute or unmute" title="Mute / Unmute">
@@ -405,7 +405,11 @@
 
         <div id="tab-music" class="tab-panel">
           <label class="field">
-            <span>Apple Music Link (song, album, or playlist URL)</span>
+            <span>YouTube Song Link (plays full track in player)</span>
+            <input name="youtubeUrl" type="url" placeholder="https://www.youtube.com/watch?v=..." />
+          </label>
+          <label class="field">
+            <span>Apple Music Link (optional cover/metadata &amp; profile link)</span>
             <input name="appleMusicUrl" type="url" placeholder="https://music.apple.com/us/album/..." />
           </label>
           <label class="field">
