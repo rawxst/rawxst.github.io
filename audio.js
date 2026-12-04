@@ -18,6 +18,7 @@
       this.title = "Midnight Drift (Ambient Loop)";
       this.artist = "rawxst radio";
       this.startTime = 0;
+      this.endTime = 0;
       this.pendingStartSeek = false;
 
       this.audioEl = new Audio();
@@ -93,6 +94,10 @@
         if (this.mode !== "file") return;
         const current = this.audioEl.currentTime || 0;
         const duration = this.audioEl.duration || 0;
+        if (this.endTime > this.startTime && current >= this.endTime) {
+          this.applyStartTime();
+          return;
+        }
         this.onProgress({
           current,
           duration,
@@ -140,12 +145,15 @@
       }
     }
 
-    configure({ audioUrl, title, artist, defaultVolume, startTime }) {
+    configure({ audioUrl, title, artist, defaultVolume, startTime, endTime }) {
       if (typeof defaultVolume === "number") {
         this.volume = Math.max(0, Math.min(1, defaultVolume));
       }
       if (startTime !== undefined) {
         this.startTime = MusicEngine.parseTimestamp(startTime);
+      }
+      if (endTime !== undefined) {
+        this.endTime = MusicEngine.parseTimestamp(endTime);
       }
       this.title = title || "Midnight Drift (Ambient Loop)";
       this.artist = artist || "rawxst radio";
@@ -188,8 +196,9 @@
       this.play();
     }
 
-    setStartTime(val, jumpNow = false) {
-      this.startTime = MusicEngine.parseTimestamp(val);
+    setTimespan(startVal, endVal, jumpNow = false) {
+      this.startTime = MusicEngine.parseTimestamp(startVal);
+      this.endTime = MusicEngine.parseTimestamp(endVal);
       if (jumpNow && this.mode === "file") {
         this.applyStartTime();
       }

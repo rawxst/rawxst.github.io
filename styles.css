@@ -2,16 +2,40 @@
   --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
   --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --text-primary: #f5f7fb;
-  --text-secondary: rgba(232, 239, 248, 0.72);
-  --text-muted: rgba(208, 218, 232, 0.48);
-  --glass-bg: rgba(10, 15, 22, 0.52);
-  --glass-border: rgba(255, 255, 255, 0.1);
-  --glass-border-hover: rgba(255, 255, 255, 0.24);
+  --text-secondary: rgba(235, 241, 250, 0.78);
+  --text-muted: rgba(214, 224, 238, 0.56);
+
+  /* Default: Translucent Glass Theme */
+  --glass-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.095), rgba(14, 22, 36, 0.24));
+  --glass-blur: 26px;
+  --glass-saturate: 165%;
+  --glass-border: rgba(255, 255, 255, 0.19);
+  --glass-border-hover: rgba(255, 255, 255, 0.36);
+  --glass-highlight: rgba(255, 255, 255, 0.24);
+  --glass-shadow: 0 22px 54px rgba(0, 0, 0, 0.34);
 
   --status-online: #23a55a;
   --status-idle: #f0b232;
   --status-dnd: #f23f43;
   --status-offline: #80848e;
+}
+
+[data-glass="crystal"] {
+  --glass-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.065), rgba(255, 255, 255, 0.015));
+  --glass-blur: 16px;
+  --glass-saturate: 185%;
+  --glass-border: rgba(255, 255, 255, 0.25);
+  --glass-border-hover: rgba(255, 255, 255, 0.44);
+  --glass-highlight: rgba(255, 255, 255, 0.32);
+}
+
+[data-glass="frosted"] {
+  --glass-bg: rgba(10, 15, 22, 0.58);
+  --glass-blur: 22px;
+  --glass-saturate: 120%;
+  --glass-border: rgba(255, 255, 255, 0.11);
+  --glass-border-hover: rgba(255, 255, 255, 0.24);
+  --glass-highlight: rgba(255, 255, 255, 0.08);
 }
 
 *,
@@ -52,18 +76,29 @@ body {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: brightness(0.76) contrast(1.04) saturate(0.92);
-  transform: scale(1.02);
+  filter: brightness(0.78) contrast(1.04) saturate(0.95);
+  transform: scale(1.07) translate3d(var(--bg-x, 0px), var(--bg-y, 0px), 0);
+  transition: transform 0.22s ease-out;
+  will-change: transform;
+}
+
+.fx-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
 }
 
 .bg-scrim {
   position: fixed;
   inset: 0;
-  z-index: 1;
+  z-index: 3;
   pointer-events: none;
   background:
-    radial-gradient(circle at 50% 25%, rgba(8, 12, 18, 0.14), rgba(6, 10, 16, 0.68) 100%),
-    linear-gradient(180deg, rgba(6, 10, 16, 0.28) 0%, rgba(6, 10, 16, 0.72) 100%);
+    radial-gradient(circle at 50% 25%, rgba(8, 12, 18, 0.1), rgba(6, 10, 16, 0.62) 100%),
+    linear-gradient(180deg, rgba(6, 10, 16, 0.22) 0%, rgba(6, 10, 16, 0.66) 100%);
 }
 
 /* =========================================================
@@ -360,17 +395,49 @@ body {
    2. Frosted Glass Cards (Discord + Unified Music)
    ========================================================= */
 .glass-card {
+  position: relative;
+  overflow: hidden;
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
-  border-radius: 18px;
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.34);
-  transition: border-color 0.22s ease;
+  border-radius: 20px;
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  box-shadow:
+    var(--glass-shadow),
+    inset 0 1px 0 var(--glass-highlight),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+  transform-style: preserve-3d;
+  transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateZ(var(--tz, 0px));
+  transition: transform 0.22s ease-out, border-color 0.22s ease, box-shadow 0.25s ease;
+}
+
+.glass-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    420px circle at var(--glare-x, 50%) var(--glare-y, 50%),
+    rgba(255, 255, 255, 0.16),
+    transparent 55%
+  );
+  transition: opacity 0.28s ease;
 }
 
 .glass-card:hover {
   border-color: var(--glass-border-hover);
+}
+
+body.fx-3d .glass-card:hover::after {
+  opacity: 1;
+}
+
+body.fx-3d .discord-row,
+body.fx-3d .music-top-row,
+body.fx-3d .music-seek-row,
+body.fx-3d .music-bottom-row {
+  transform: translateZ(18px);
 }
 
 /* Discord Card */
@@ -758,15 +825,15 @@ body {
   width: 50px;
   height: 50px;
   border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(11, 16, 24, 0.58);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  color: rgba(245, 247, 251, 0.85);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  color: rgba(245, 247, 251, 0.88);
   display: grid;
   place-items: center;
   cursor: pointer;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.32), inset 0 1px 0 var(--glass-highlight);
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
@@ -800,11 +867,37 @@ body {
   height: var(--tile-h, clamp(335px, 44vh, 420px));
   border-radius: 20px;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: linear-gradient(155deg, #17202e, #0c1119);
-  box-shadow: 0 24px 54px rgba(0, 0, 0, 0.44);
-  transform: translateY(var(--offset-y, 0px)) rotate(var(--tilt, 0deg));
-  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.3s ease;
+  border: 1px solid var(--glass-border);
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.08), rgba(12, 17, 25, 0.45));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 24px 54px rgba(0, 0, 0, 0.44), inset 0 1px 0 var(--glass-highlight);
+  transform-style: preserve-3d;
+  transform: perspective(1000px) translateY(var(--offset-y, 0px)) rotate(var(--tilt, 0deg)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.3s ease;
+}
+
+.game-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    360px circle at var(--glare-x, 50%) var(--glare-y, 50%),
+    rgba(255, 255, 255, 0.22),
+    transparent 55%
+  );
+  transition: opacity 0.25s ease;
+}
+
+body.fx-3d .game-tile:hover::after {
+  opacity: 1;
+}
+
+body.fx-3d .game-tile-body {
+  transform: translateZ(26px);
 }
 
 .game-tile.anim-next {
@@ -885,9 +978,9 @@ body {
 }
 
 .game-tile:hover {
-  transform: translateY(calc(var(--offset-y, 0px) - 10px)) rotate(0deg) scale(1.03);
-  border-color: rgba(255, 255, 255, 0.32);
-  box-shadow: 0 30px 64px rgba(0, 0, 0, 0.56);
+  transform: perspective(1000px) translateY(calc(var(--offset-y, 0px) - 10px)) rotate(0deg) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(1.03);
+  border-color: var(--glass-border-hover);
+  box-shadow: 0 32px 68px rgba(0, 0, 0, 0.56), inset 0 1px 0 var(--glass-highlight);
   z-index: 4;
 }
 
@@ -1103,6 +1196,38 @@ body {
 .start-time-row .mini-pill-btn {
   white-space: nowrap;
   padding: 0.45rem 0.75rem;
+}
+
+.timespan-pill-btn {
+  border-color: rgba(147, 197, 253, 0.28);
+}
+
+.timespan-pill-btn:hover {
+  border-color: rgba(147, 197, 253, 0.55);
+  background: rgba(147, 197, 253, 0.14);
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.56rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(6, 9, 14, 0.65);
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.toggle-row input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: #93c5fd;
+  cursor: pointer;
+}
+
+.toggle-row label {
+  cursor: pointer;
 }
 
 .modal-games-list {

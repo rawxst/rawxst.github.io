@@ -131,6 +131,33 @@
     toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
   }
 
+  function applyThemeAnd3D() {
+    const glassStyle = state.theme.glassStyle || "translucent";
+    document.documentElement.dataset.glass = glassStyle;
+    const is3D = state.theme.enable3D !== false;
+    document.body.classList.toggle("fx-3d", is3D);
+    const fxCanvas = document.getElementById("fx-canvas");
+    if (fxCanvas) {
+      fxCanvas.classList.toggle("hidden", !is3D);
+    }
+  }
+
+  function updateTimespanLabel() {
+    const startSec = window.MusicEngine.parseTimestamp(state.music.startTime || 0);
+    const endSec = window.MusicEngine.parseTimestamp(state.music.endTime || 0);
+    const el = document.getElementById("timespan-pill-label");
+    if (!el) return;
+    if (startSec > 0 && endSec > startSec) {
+      el.textContent = `${formatTime(startSec)}–${formatTime(endSec)}`;
+    } else if (startSec > 0) {
+      el.textContent = `From ${formatTime(startSec)}`;
+    } else if (endSec > 0) {
+      el.textContent = `Until ${formatTime(endSec)}`;
+    } else {
+      el.textContent = "Timespan";
+    }
+  }
+
   function renderBackground() {
     const wrap = document.getElementById("bg-media-wrap");
     const url = (state.theme.backgroundUrl || "./assets/bg.jpg").trim();
@@ -639,6 +666,8 @@
     form.profileTagline.value = state.profile.tagline || "";
     form.profileAvatarUrl.value = state.profile.avatarUrl || "";
     form.backgroundUrl.value = state.theme.backgroundUrl || "";
+    form.glassStyle.value = state.theme.glassStyle || "translucent";
+    form.enable3D.checked = state.theme.enable3D !== false;
     const appleSocial = (state.profile.socials || []).find((s) => s.icon === "applemusic");
     form.appleMusicSocialUrl.value = appleSocial?.url || "";
 
@@ -654,7 +683,9 @@
     form.musicTitle.value = state.music.title || "";
     form.musicArtist.value = state.music.artist || "";
     const parsedStart = window.MusicEngine.parseTimestamp(state.music.startTime || 0);
+    const parsedEnd = window.MusicEngine.parseTimestamp(state.music.endTime || 0);
     form.musicStartTime.value = parsedStart > 0 ? formatTime(parsedStart) : "";
+    form.musicEndTime.value = parsedEnd > 0 ? formatTime(parsedEnd) : "";
     const volPct = Math.round((state.music.defaultVolume ?? 0.45) * 100);
     document.getElementById("modal-volume-range").value = volPct;
     document.getElementById("modal-vol-val").textContent = volPct;
@@ -680,6 +711,10 @@
   document.getElementById("shuffle-games-btn").addEventListener("click", shuffleGames);
   document.getElementById("rotate-prev-btn").addEventListener("click", () => rotateGames(-1));
   document.getElementById("rotate-next-btn").addEventListener("click", () => rotateGames(1));
+  document.getElementById("open-timespan-btn").addEventListener("click", () => {
+    openModal("tab-music");
+    setTimeout(() => form.musicStartTime?.focus(), 60);
+  });
 
   let wheelLock = false;
   document.getElementById("games-stage").addEventListener("wheel", (e) => {
@@ -938,6 +973,8 @@
     state.profile.tagline = form.profileTagline.value.trim();
     state.profile.avatarUrl = form.profileAvatarUrl.value.trim();
     state.theme.backgroundUrl = form.backgroundUrl.value.trim() || "./assets/bg.jpg";
+    state.theme.glassStyle = form.glassStyle.value || "translucent";
+    state.theme.enable3D = Boolean(form.enable3D.checked);
     const appleSocialInput = form.appleMusicSocialUrl.value.trim();
     const socials = state.profile.socials || [];
     const existingApple = socials.find((s) => s.icon === "applemusic");
@@ -980,16 +1017,21 @@
     state.music.title = form.musicTitle.value.trim() || "Twilight Pines";
     state.music.artist = form.musicArtist.value.trim() || "rawxst radio";
     const prevStart = window.MusicEngine.parseTimestamp(state.music.startTime || 0);
+    const prevEnd = window.MusicEngine.parseTimestamp(state.music.endTime || 0);
     const nextStart = window.MusicEngine.parseTimestamp(form.musicStartTime.value);
+    const nextEnd = window.MusicEngine.parseTimestamp(form.musicEndTime.value);
     state.music.startTime = nextStart;
+    state.music.endTime = nextEnd > nextStart ? nextEnd : 0;
     state.music.defaultVolume = Number(document.getElementById("modal-volume-range").value) / 100;
 
     saveConfig(state);
+    applyThemeAnd3D();
     renderBackground();
     renderProfile();
     syncDiscord();
     renderAppleMusic(rawAppleUrl !== prevApple);
     renderMusicCover();
+    updateTimespanLabel();
     renderGames();
 
     if (!state.music.appleMusicUrl && (prevAudio !== state.music.audioUrl || state.music.audioUrl)) {
@@ -999,7 +1041,11 @@
     } else {
       musicEngine.title = state.music.title;
       musicEngine.artist = state.music.artist;
-      musicEngine.setStartTime(nextStart, nextStart !== prevStart);
+      musicEngine.setTimespan(
+        state.music.startTime,
+        state.music.endTime,
+        state.music.startTime !== prevStart || state.music.endTime !== prevEnd
+      );
     }
 
     closeModal();
@@ -1009,11 +1055,13 @@
   document.getElementById("reset-config-btn").addEventListener("click", () => {
     localStorage.removeItem(STORAGE_KEY);
     state = deepClone(window.RAWXST_CONFIG);
+    applyThemeAnd3D();
     renderBackground();
     renderProfile();
     syncDiscord();
     renderAppleMusic();
     renderMusicCover();
+    updateTimespanLabel();
     renderGames();
     musicEngine.configure(state.music);
     populateModal();
@@ -1081,14 +1129,129 @@
     }
   });
 
+  // =========================================================
+  // 3D Depth Particle Field, Parallax & Interactive Card Tilt
+  // =========================================================
+  function init3DEffects() {
+    const canvas = document.getElementById("fx-canvas");
+    if (canvas) {
+      const ctx = canvas.getContext("2d");
+      let w = window.innerWidth;
+      let h = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const count = 90;
+      const stars = Array.from({ length: count }, () => ({
+        x: (Math.random() - 0.5) * 2,
+        y: (Math.random() - 0.5) * 2,
+        z: Math.random() * 1.4 + 0.15,
+        speed: 0.0008 + Math.random() * 0.0014,
+      }));
+      let mouseX = 0;
+      let mouseY = 0;
+      let targetX = 0;
+      let targetY = 0;
+
+      const resize = () => {
+        w = window.innerWidth;
+        h = window.innerHeight;
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      };
+      resize();
+      window.addEventListener("resize", resize);
+
+      window.addEventListener("pointermove", (e) => {
+        if (state.theme.enable3D === false) return;
+        targetX = (e.clientX / Math.max(1, w) - 0.5) * 2;
+        targetY = (e.clientY / Math.max(1, h) - 0.5) * 2;
+      });
+
+      const tick = () => {
+        mouseX += (targetX - mouseX) * 0.05;
+        mouseY += (targetY - mouseY) * 0.05;
+
+        if (state.theme.enable3D !== false) {
+          document.documentElement.style.setProperty("--bg-x", `${(-mouseX * 16).toFixed(1)}px`);
+          document.documentElement.style.setProperty("--bg-y", `${(-mouseY * 12).toFixed(1)}px`);
+
+          ctx.clearRect(0, 0, w, h);
+          const cx = w * 0.5;
+          const cy = h * 0.5;
+          const focal = Math.min(w, h) * 0.65;
+
+          for (const s of stars) {
+            s.z -= s.speed;
+            if (s.z <= 0.08) {
+              s.x = (Math.random() - 0.5) * 2;
+              s.y = (Math.random() - 0.5) * 2;
+              s.z = 1.5;
+            }
+            const px = cx + ((s.x - mouseX * 0.14) / s.z) * focal;
+            const py = cy + ((s.y - mouseY * 0.14) / s.z) * focal;
+            if (px < -10 || px > w + 10 || py < -10 || py > h + 10) continue;
+
+            const depthAlpha = Math.max(0.08, Math.min(0.65, (1.55 - s.z) * 0.45));
+            const radius = Math.max(0.7, (1.6 - s.z) * 1.5);
+            ctx.fillStyle = `rgba(225, 238, 255, ${depthAlpha.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(px, py, radius, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else {
+          document.documentElement.style.setProperty("--bg-x", "0px");
+          document.documentElement.style.setProperty("--bg-y", "0px");
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }
+
+    if (!window.matchMedia("(pointer: coarse)").matches) {
+      document.addEventListener("pointermove", (e) => {
+        if (state.theme.enable3D === false) return;
+        const card = e.target.closest(".glass-card, .game-tile");
+        if (!card) return;
+        const rect = card.getBoundingClientRect();
+        const nx = (e.clientX - rect.left) / Math.max(1, rect.width);
+        const ny = (e.clientY - rect.top) / Math.max(1, rect.height);
+        const rx = (0.5 - ny) * 11;
+        const ry = (nx - 0.5) * 11;
+
+        card.style.setProperty("--rx", `${rx.toFixed(2)}deg`);
+        card.style.setProperty("--ry", `${ry.toFixed(2)}deg`);
+        card.style.setProperty("--tz", "8px");
+        card.style.setProperty("--glare-x", `${(nx * 100).toFixed(1)}%`);
+        card.style.setProperty("--glare-y", `${(ny * 100).toFixed(1)}%`);
+      });
+
+      document.addEventListener(
+        "pointerout",
+        (e) => {
+          const card = e.target.closest?.(".glass-card, .game-tile");
+          if (!card) return;
+          if (!card.contains(e.relatedTarget)) {
+            card.style.setProperty("--rx", "0deg");
+            card.style.setProperty("--ry", "0deg");
+            card.style.setProperty("--tz", "0px");
+          }
+        },
+        true
+      );
+    }
+  }
+
   // Boot
+  applyThemeAnd3D();
   renderBackground();
   renderProfile();
   syncDiscord();
   renderAppleMusic();
   renderMusicCover();
+  updateTimespanLabel();
   renderGames();
   musicEngine.configure(state.music);
+  init3DEffects();
 
   if (!state.theme.clickToEnter) {
     entryGate.classList.add("dismissed");

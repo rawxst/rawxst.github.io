@@ -14,8 +14,9 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Scenic Twilight Backdrop -->
+  <!-- Scenic Twilight Backdrop + 3D Depth Particles -->
   <div id="bg-media-wrap" class="bg-media-wrap" aria-hidden="true"></div>
+  <canvas id="fx-canvas" class="fx-canvas" aria-hidden="true"></canvas>
   <div class="bg-scrim" aria-hidden="true"></div>
 
   <!-- Minimal Floating Top-Right Controls -->
@@ -124,6 +125,9 @@
 
           <div class="music-bottom-row">
             <div class="music-pills-left">
+              <button id="open-timespan-btn" class="mini-pill-btn timespan-pill-btn" type="button" title="Set song start / end timespan">
+                <span id="timespan-pill-label">Timespan</span>
+              </button>
               <button id="add-apple-music-btn" class="mini-pill-btn apple-pill-btn" type="button" title="Add Apple Music song, album, or playlist">
                 <span>+ Apple Music</span>
               </button>
@@ -254,6 +258,23 @@
             <span>Apple Music Profile / Playlist Social URL</span>
             <input name="appleMusicSocialUrl" type="text" placeholder="https://music.apple.com/profile/..." />
           </label>
+          <div class="form-grid">
+            <label class="field">
+              <span>Glass Theme</span>
+              <select name="glassStyle">
+                <option value="translucent">Translucent Glass (Default)</option>
+                <option value="crystal">Crystal Clear Glass</option>
+                <option value="frosted">Deep Frosted Slate</option>
+              </select>
+            </label>
+            <label class="field checkbox-field">
+              <span>3D Effects</span>
+              <div class="toggle-row">
+                <input id="toggle-3d-checkbox" name="enable3D" type="checkbox" checked />
+                <label for="toggle-3d-checkbox">Enable 3D tilt, glare &amp; depth</label>
+              </div>
+            </label>
+          </div>
         </div>
 
         <div id="tab-discord" class="tab-panel">
@@ -352,10 +373,14 @@
               </div>
             </label>
             <label class="field">
-              <span>Volume (<span id="modal-vol-val">45</span>%)</span>
-              <input id="modal-volume-range" type="range" min="0" max="100" value="45" />
+              <span>Loop Until End (optional, e.g. 0:28)</span>
+              <input name="musicEndTime" type="text" placeholder="Leave blank for full" />
             </label>
           </div>
+          <label class="field">
+            <span>Volume (<span id="modal-vol-val">45</span>%)</span>
+            <input id="modal-volume-range" type="range" min="0" max="100" value="45" />
+          </label>
         </div>
 
         <div class="modal-footer">

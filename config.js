@@ -21,6 +21,8 @@ window.RAWXST_CONFIG = {
 
   theme: {
     backgroundUrl: "./assets/bg.jpg",
+    glassStyle: "translucent", // "translucent" | "crystal" | "frosted"
+    enable3D: true,
     clickToEnter: true,
     enterPrompt: "click anywhere to enter",
   },
@@ -42,6 +44,7 @@ window.RAWXST_CONFIG = {
     title: "before you go",
     artist: "Ailey Rain",
     startTime: 0,
+    endTime: 0,
     defaultVolume: 0.45,
     autoplayOnEnter: true,
   },
