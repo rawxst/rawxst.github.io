@@ -41,6 +41,7 @@ window.RAWXST_CONFIG = {
     audioUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/f0/84/80/f08480d5-8ac2-8cf3-b6eb-6338dc26d993/mzaf_15608382341752265795.plus.aac.p.m4a",
     title: "before you go",
     artist: "Ailey Rain",
+    startTime: 0,
     defaultVolume: 0.45,
     autoplayOnEnter: true,
   },

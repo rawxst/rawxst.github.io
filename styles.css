@@ -581,6 +581,49 @@ body {
   transition: height 0.09s linear;
 }
 
+.music-seek-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.music-time {
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  min-width: 2.25rem;
+}
+
+.music-time:last-child {
+  text-align: right;
+}
+
+.music-seek-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  outline: none;
+  cursor: pointer;
+}
+
+.music-seek-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.45);
+  transition: transform 0.15s ease;
+}
+
+.music-seek-slider:hover::-webkit-slider-thumb {
+  transform: scale(1.2);
+}
+
 .music-bottom-row {
   display: flex;
   align-items: center;
@@ -1045,6 +1088,21 @@ body {
 .field input:focus,
 .field select:focus {
   border-color: rgba(147, 197, 253, 0.7);
+}
+
+.start-time-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.start-time-row input {
+  flex: 1;
+}
+
+.start-time-row .mini-pill-btn {
+  white-space: nowrap;
+  padding: 0.45rem 0.75rem;
 }
 
 .modal-games-list {

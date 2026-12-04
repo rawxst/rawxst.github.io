@@ -17,9 +17,11 @@
       this.muted = false;
       this.title = "Midnight Drift (Ambient Loop)";
       this.artist = "rawxst radio";
+      this.startTime = 0;
+      this.pendingStartSeek = false;
 
       this.audioEl = new Audio();
-      this.audioEl.loop = true;
+      this.audioEl.loop = false;
       this.audioEl.preload = "auto";
 
       this.ctx = null;
@@ -35,7 +37,58 @@
       this.bindAudioElementEvents();
     }
 
+    static parseTimestamp(val) {
+      if (typeof val === "number" && Number.isFinite(val)) {
+        return Math.max(0, val);
+      }
+      const str = String(val || "").trim();
+      if (!str) return 0;
+      if (/^\d+(\.\d+)?s?$/i.test(str)) {
+        return Math.max(0, parseFloat(str));
+      }
+      const parts = str.split(":").map((p) => Number(p));
+      if (parts.some((n) => !Number.isFinite(n) || n < 0)) return 0;
+      if (parts.length === 2) return parts[0] * 60 + parts[1];
+      if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+      return 0;
+    }
+
+    getClampedStartTime() {
+      const dur = this.audioEl.duration;
+      if (Number.isFinite(dur) && dur > 1) {
+        return Math.min(this.startTime, Math.max(0, dur - 0.5));
+      }
+      return Math.max(0, this.startTime);
+    }
+
+    applyStartTime() {
+      if (this.mode !== "file") return;
+      const target = this.getClampedStartTime();
+      if (this.audioEl.readyState >= 1) {
+        this.audioEl.currentTime = target;
+        this.pendingStartSeek = false;
+        const duration = this.audioEl.duration || 0;
+        this.onProgress({
+          current: target,
+          duration,
+          percent: duration > 0 ? (target / duration) * 100 : 0,
+        });
+      } else {
+        this.pendingStartSeek = true;
+      }
+    }
+
     bindAudioElementEvents() {
+      this.audioEl.addEventListener("loadedmetadata", () => {
+        if (this.mode !== "file") return;
+        if (this.pendingStartSeek || this.startTime > 0) {
+          this.applyStartTime();
+        } else {
+          const duration = this.audioEl.duration || 0;
+          this.onProgress({ current: 0, duration, percent: 0 });
+        }
+      });
+
       this.audioEl.addEventListener("timeupdate", () => {
         if (this.mode !== "file") return;
         const current = this.audioEl.currentTime || 0;
@@ -45,6 +98,14 @@
           duration,
           percent: duration > 0 ? (current / duration) * 100 : 0,
         });
+      });
+
+      this.audioEl.addEventListener("ended", () => {
+        if (this.mode !== "file") return;
+        this.applyStartTime();
+        if (this.isPlaying) {
+          this.audioEl.play().catch(() => {});
+        }
       });
 
       this.audioEl.addEventListener("error", () => {
@@ -79,9 +140,12 @@
       }
     }
 
-    configure({ audioUrl, title, artist, defaultVolume }) {
+    configure({ audioUrl, title, artist, defaultVolume, startTime }) {
       if (typeof defaultVolume === "number") {
         this.volume = Math.max(0, Math.min(1, defaultVolume));
+      }
+      if (startTime !== undefined) {
+        this.startTime = MusicEngine.parseTimestamp(startTime);
       }
       this.title = title || "Midnight Drift (Ambient Loop)";
       this.artist = artist || "rawxst radio";
@@ -89,10 +153,17 @@
       if (audioUrl && audioUrl.trim()) {
         this.mode = "file";
         this.stopSynth();
-        this.audioEl.src = audioUrl.trim();
+        const nextSrc = audioUrl.trim();
+        this.pendingStartSeek = true;
+        if (this.audioEl.getAttribute("src") !== nextSrc) {
+          this.audioEl.src = nextSrc;
+        } else {
+          this.applyStartTime();
+        }
         this.audioEl.volume = this.muted ? 0 : this.volume;
       } else {
         this.mode = "synth";
+        this.pendingStartSeek = false;
         this.audioEl.pause();
         this.audioEl.removeAttribute("src");
       }
@@ -107,6 +178,7 @@
       this.objectUrl = URL.createObjectURL(file);
       this.mode = "file";
       this.stopSynth();
+      this.pendingStartSeek = this.startTime > 0;
       this.audioEl.src = this.objectUrl;
       this.audioEl.volume = this.muted ? 0 : this.volume;
 
@@ -114,6 +186,14 @@
       this.title = cleanName || "Custom Track";
       this.artist = "Local Audio";
       this.play();
+    }
+
+    setStartTime(val, jumpNow = false) {
+      this.startTime = MusicEngine.parseTimestamp(val);
+      if (jumpNow && this.mode === "file") {
+        this.applyStartTime();
+      }
+      this.emitState();
     }
 
     async play() {
@@ -129,6 +209,9 @@
             } catch (_) {
               // Ignore if already connected or restricted
             }
+          }
+          if (this.pendingStartSeek) {
+            this.applyStartTime();
           }
           this.audioEl.volume = this.muted ? 0 : this.volume;
           await this.audioEl.play();
@@ -191,8 +274,20 @@
 
     seek(percent) {
       if (this.mode === "file" && this.audioEl.duration) {
-        this.audioEl.currentTime = (percent / 100) * this.audioEl.duration;
+        const target = (Math.max(0, Math.min(100, percent)) / 100) * this.audioEl.duration;
+        this.audioEl.currentTime = target;
+        this.pendingStartSeek = false;
       }
+    }
+
+    getCurrentTime() {
+      return this.mode === "file" ? this.audioEl.currentTime || 0 : 0;
+    }
+
+    getDuration() {
+      return this.mode === "file" && Number.isFinite(this.audioEl.duration)
+        ? this.audioEl.duration
+        : 0;
     }
 
     startSynth() {

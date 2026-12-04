@@ -85,6 +85,13 @@
     visBars.push(bar);
   }
 
+  function formatTime(seconds) {
+    const s = Math.max(0, Math.floor(seconds || 0));
+    const mins = Math.floor(s / 60);
+    const secs = s % 60;
+    return `${mins}:${String(secs).padStart(2, "0")}`;
+  }
+
   const musicEngine = new window.MusicEngine({
     onStateChange: (m) => {
       document.getElementById("music-title").textContent = m.title;
@@ -97,6 +104,16 @@
 
       document.getElementById("vol-on-icon").classList.toggle("hidden", m.muted || m.volume === 0);
       document.getElementById("vol-off-icon").classList.toggle("hidden", !m.muted && m.volume > 0);
+      document.getElementById("music-seek-row").classList.toggle("hidden", m.mode !== "file");
+    },
+    onProgress: ({ current, duration, percent, isSynth }) => {
+      if (isSynth) return;
+      const slider = document.getElementById("music-progress");
+      if (document.activeElement !== slider) {
+        slider.value = String(Number((percent || 0).toFixed(1)));
+      }
+      document.getElementById("music-current-time").textContent = formatTime(current);
+      document.getElementById("music-duration").textContent = formatTime(duration);
     },
     onVisualizer: (levels) => {
       visBars.forEach((bar, idx) => {
@@ -636,6 +653,8 @@
     form.musicCoverUrl.value = state.music.coverUrl || "";
     form.musicTitle.value = state.music.title || "";
     form.musicArtist.value = state.music.artist || "";
+    const parsedStart = window.MusicEngine.parseTimestamp(state.music.startTime || 0);
+    form.musicStartTime.value = parsedStart > 0 ? formatTime(parsedStart) : "";
     const volPct = Math.round((state.music.defaultVolume ?? 0.45) * 100);
     document.getElementById("modal-volume-range").value = volPct;
     document.getElementById("modal-vol-val").textContent = volPct;
@@ -960,6 +979,9 @@
     }
     state.music.title = form.musicTitle.value.trim() || "Twilight Pines";
     state.music.artist = form.musicArtist.value.trim() || "rawxst radio";
+    const prevStart = window.MusicEngine.parseTimestamp(state.music.startTime || 0);
+    const nextStart = window.MusicEngine.parseTimestamp(form.musicStartTime.value);
+    state.music.startTime = nextStart;
     state.music.defaultVolume = Number(document.getElementById("modal-volume-range").value) / 100;
 
     saveConfig(state);
@@ -974,10 +996,10 @@
       const wasPlaying = musicEngine.isPlaying;
       musicEngine.configure(state.music);
       if (wasPlaying) musicEngine.play();
-    } else if (!state.music.appleMusicUrl) {
+    } else {
       musicEngine.title = state.music.title;
       musicEngine.artist = state.music.artist;
-      musicEngine.emitState();
+      musicEngine.setStartTime(nextStart, nextStart !== prevStart);
     }
 
     closeModal();
@@ -1016,6 +1038,18 @@
   document.getElementById("music-play-btn").addEventListener("click", () => musicEngine.toggle());
   document.getElementById("top-audio-btn").addEventListener("click", () => musicEngine.toggle());
   document.getElementById("music-mute-btn").addEventListener("click", () => musicEngine.toggleMute());
+  document.getElementById("music-progress").addEventListener("input", (e) => {
+    musicEngine.seek(Number(e.target.value));
+    const dur = musicEngine.getDuration();
+    if (dur > 0) {
+      document.getElementById("music-current-time").textContent = formatTime((Number(e.target.value) / 100) * dur);
+    }
+  });
+  document.getElementById("use-current-time-btn").addEventListener("click", () => {
+    const cur = musicEngine.getCurrentTime();
+    form.musicStartTime.value = formatTime(cur);
+    showToast(`Start time set to ${formatTime(cur)}`);
+  });
   document.getElementById("music-file-input").addEventListener("change", (e) => {
     const file = e.target.files?.[0];
     if (file) {
