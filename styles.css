@@ -155,13 +155,15 @@ body {
   position: fixed;
   inset: 0;
   z-index: 60;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  padding: clamp(2.2rem, 6vw, 4.75rem);
   cursor: pointer;
-  background: rgba(6, 10, 16, 0.44);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
-  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.7s ease;
+  background: radial-gradient(circle at 20% 80%, rgba(6, 10, 16, 0.36), rgba(6, 10, 16, 0.2));
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.75s ease;
 }
 
 .entry-gate.dismissed {
@@ -171,27 +173,38 @@ body {
 }
 
 .entry-inner {
-  text-align: center;
-  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease;
+  text-align: left;
+  max-width: 760px;
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease;
 }
 
 .entry-gate.dismissed .entry-inner {
-  transform: translateY(-14px);
+  transform: perspective(900px) translateY(-18px) translateZ(30px) scale(0.97);
   opacity: 0;
 }
 
 .entry-title {
   font-family: var(--font-serif);
   font-weight: 400;
-  font-size: clamp(3.6rem, 7vw, 5.2rem);
+  font-size: clamp(4.2rem, 8.8vw, 7rem);
   letter-spacing: -0.025em;
-  line-height: 0.95;
-  text-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  line-height: 0.92;
+  text-shadow: 0 12px 42px rgba(0, 0, 0, 0.38);
+}
+
+.entry-subline {
+  color: rgba(245, 247, 251, 0.92);
+}
+
+.entry-tagline {
+  margin-top: 1.25rem;
+  font-size: 0.95rem;
+  color: rgba(235, 241, 250, 0.76);
 }
 
 .entry-prompt {
-  margin-top: 0.75rem;
-  font-size: 0.8rem;
+  margin-top: 0.5rem;
+  font-size: 0.76rem;
   letter-spacing: 0.14em;
   color: var(--text-muted);
   animation: pulseFade 2.2s ease-in-out infinite;
@@ -219,28 +232,25 @@ body {
 }
 
 .container {
-  width: min(1360px, 100%);
+  width: min(1320px, 100%);
   display: grid;
-  grid-template-columns: minmax(340px, 440px) minmax(0, 1fr);
-  gap: clamp(2rem, 4vw, 4.25rem);
+  grid-template-columns: minmax(320px, 395px) minmax(0, 1fr);
+  gap: clamp(2rem, 4.5vw, 4.5rem);
   align-items: center;
 }
 
 .left-pane {
   display: flex;
   flex-direction: column;
-  gap: 1.15rem;
+  gap: 1.45rem;
   min-width: 0;
 }
 
-@media (min-width: 981px) {
-  .discord-card {
-    max-width: 395px;
-  }
-
-  .music-card {
-    margin-left: 1.65rem;
-  }
+.right-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 1.55rem;
+  min-width: 0;
 }
 
 /* =========================================================
@@ -433,21 +443,24 @@ body.fx-3d .glass-card:hover::after {
   opacity: 1;
 }
 
-body.fx-3d .discord-row,
+body.fx-3d .discord-top-header,
+body.fx-3d .discord-activity-hero,
 body.fx-3d .music-top-row,
 body.fx-3d .music-seek-row,
 body.fx-3d .music-bottom-row {
   transform: translateZ(18px);
 }
 
-/* Discord Card */
+/* Wide Discord Presence Card (Top Right) */
 .discord-card {
-  padding: 0.95rem 1.15rem;
+  position: relative;
+  padding: 1.3rem 1.65rem 1.55rem;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  gap: 1.25rem;
 }
 
-.discord-row {
+.discord-top-header {
   width: 100%;
   display: flex;
   align-items: center;
@@ -466,7 +479,7 @@ body.fx-3d .music-bottom-row {
   height: 44px;
   border-radius: 50%;
   background: #17202e;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   overflow: hidden;
   display: grid;
   place-items: center;
@@ -491,19 +504,15 @@ body.fx-3d .music-bottom-row {
   border: 2.5px solid #0e141e;
 }
 
-.discord-info {
-  flex: 1;
+.discord-identity {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
   min-width: 0;
 }
 
-.discord-name-row {
-  display: flex;
-  align-items: baseline;
-  gap: 0.45rem;
-}
-
 .discord-display {
-  font-size: 0.95rem;
+  font-size: 0.96rem;
   font-weight: 600;
 }
 
@@ -512,7 +521,7 @@ body.fx-3d .music-bottom-row {
   border: none;
   color: var(--text-muted);
   font-family: var(--font-sans);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   cursor: pointer;
   transition: color 0.18s ease;
 }
@@ -521,23 +530,37 @@ body.fx-3d .music-bottom-row {
   color: #fff;
 }
 
-.discord-status-line {
-  margin-top: 0.18rem;
-  font-size: 0.8rem;
-  color: var(--text-secondary);
+.discord-activity-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.discord-status-headline {
+  font-size: clamp(1.38rem, 2.2vw, 1.82rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: rgba(255, 255, 255, 0.94);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.discord-status-sub {
+  font-size: 0.86rem;
+  color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .discord-badge-pill {
-  font-size: 0.68rem;
-  padding: 0.2rem 0.52rem;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  color: var(--text-muted);
-  flex-shrink: 0;
+  position: absolute;
+  right: 1.35rem;
+  bottom: 0.95rem;
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.34);
+  letter-spacing: 0.02em;
 }
 
 /* Unified Music Card */

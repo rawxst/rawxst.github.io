@@ -196,12 +196,15 @@
   function renderProfile() {
     const p = state.profile;
     const name = p.name || "rawxst";
+    const displayTitle = name.endsWith(".") ? name : `${name}.`;
     document.title = name;
 
-    document.getElementById("entry-title").textContent = name;
+    document.getElementById("entry-title").innerHTML =
+      `${escapeHtml(displayTitle)}<br /><span class="entry-subline">stay awhile.</span>`;
+    document.getElementById("entry-tagline").textContent = p.tagline || "";
     document.getElementById("entry-prompt").textContent = state.theme.enterPrompt || "click anywhere to enter";
 
-    document.getElementById("profile-name").textContent = name;
+    document.getElementById("profile-name").textContent = displayTitle;
     document.getElementById("profile-pronouns").textContent = p.pronouns || "";
     document.getElementById("profile-pronouns").classList.toggle("hidden", !p.pronouns);
     document.getElementById("profile-tagline").textContent = p.tagline || "";
@@ -246,7 +249,9 @@
 
     document.getElementById("discord-display-name").textContent = d.displayName || "rawxst";
     document.getElementById("discord-username").textContent = `@${d.username || "rawxst"}`;
-    document.getElementById("discord-status-line").textContent = d.statusLine || "vibing on discord";
+    document.getElementById("discord-status-line").textContent = d.statusLine || "No activity shared";
+    document.getElementById("discord-status-sub").textContent =
+      d.statusSub || `status: ${status} • dm's open`;
   }
 
   async function syncDiscord() {
@@ -275,14 +280,17 @@
         const customAct = (data.activities || []).find((a) => a.type === 4);
         const gameAct = (data.activities || []).find((a) => a.type !== 4);
         let statusLine = customAct?.state || d.statusLine;
+        let statusSub = customAct?.state ? "Custom status" : `status: ${data.discord_status || d.status}`;
 
         if (data.listening_to_spotify && data.spotify) {
-          statusLine = `Listening to ${data.spotify.song} — ${data.spotify.artist}`;
+          statusLine = data.spotify.song;
+          statusSub = `Listening to ${data.spotify.artist} • Spotify`;
         } else if (gameAct) {
           statusLine = `Playing ${gameAct.name}`;
+          statusSub = [gameAct.details, gameAct.state].filter(Boolean).join(" • ") || "Active now";
         }
 
-        document.getElementById("discord-live-badge").textContent = "Live";
+        document.getElementById("discord-live-badge").textContent = "Lanyard";
         applyDiscordCard({
           ...d,
           displayName: u.global_name || u.username || d.displayName,
@@ -290,6 +298,7 @@
           avatarUrl,
           status: data.discord_status || d.status,
           statusLine,
+          statusSub,
         });
       } catch (_) {}
     };
@@ -300,19 +309,19 @@
 
   const STAGGER_PRESETS = [
     [
-      { h: "clamp(330px, 43vh, 405px)", y: "-16px", tilt: "-1.6deg" },
-      { h: "clamp(370px, 49vh, 455px)", y: "18px", tilt: "0.9deg" },
-      { h: "clamp(315px, 41vh, 385px)", y: "-6px", tilt: "1.8deg" },
+      { h: "clamp(275px, 36vh, 335px)", y: "-10px", tilt: "-1.4deg" },
+      { h: "clamp(305px, 41vh, 370px)", y: "12px", tilt: "0.8deg" },
+      { h: "clamp(265px, 34vh, 320px)", y: "-4px", tilt: "1.5deg" },
     ],
     [
-      { h: "clamp(365px, 48vh, 445px)", y: "14px", tilt: "1.4deg" },
-      { h: "clamp(320px, 42vh, 390px)", y: "-18px", tilt: "-1.2deg" },
-      { h: "clamp(355px, 47vh, 435px)", y: "10px", tilt: "-1.5deg" },
+      { h: "clamp(300px, 40vh, 365px)", y: "10px", tilt: "1.2deg" },
+      { h: "clamp(270px, 35vh, 325px)", y: "-12px", tilt: "-1.1deg" },
+      { h: "clamp(295px, 39vh, 355px)", y: "8px", tilt: "-1.3deg" },
     ],
     [
-      { h: "clamp(325px, 42vh, 395px)", y: "-12px", tilt: "1.7deg" },
-      { h: "clamp(350px, 46vh, 430px)", y: "20px", tilt: "-1.1deg" },
-      { h: "clamp(370px, 49vh, 450px)", y: "-10px", tilt: "1.2deg" },
+      { h: "clamp(270px, 35vh, 330px)", y: "-8px", tilt: "1.4deg" },
+      { h: "clamp(290px, 38vh, 350px)", y: "14px", tilt: "-0.9deg" },
+      { h: "clamp(305px, 41vh, 370px)", y: "-8px", tilt: "1.1deg" },
     ],
   ];
   let staggerPresetIdx = 0;

@@ -38,19 +38,20 @@
     </button>
   </header>
 
-  <!-- Minimal Entry Gate -->
+  <!-- Editorial Entry Gate (Bottom-Left Reference Style) -->
   <div id="entry-gate" class="entry-gate" role="button" tabindex="0" aria-label="Enter rawxst profile">
     <div class="entry-inner">
-      <h1 id="entry-title" class="entry-title">rawxst</h1>
+      <h1 id="entry-title" class="entry-title">rawxst.<br /><span class="entry-subline">stay awhile.</span></h1>
+      <p id="entry-tagline" class="entry-tagline">late nights, good music &amp; favorite games.</p>
       <p id="entry-prompt" class="entry-prompt">click anywhere to enter</p>
     </div>
   </div>
 
-  <!-- Main Open Editorial Canvas -->
+  <!-- Main 2-Column Editorial Canvas -->
   <main id="main-stage" class="main-stage">
     <div class="container">
 
-      <!-- Left Column: Open Hero + Discord + Unified Music Card -->
+      <!-- Left Column: Open Hero + Socials + Sleek Translucent Music Card -->
       <div class="left-pane">
         <section class="hero-open">
           <div class="hero-top">
@@ -61,7 +62,7 @@
 
             <div class="hero-text">
               <div class="name-line">
-                <h1 id="profile-name" class="editorial-name">rawxst</h1>
+                <h1 id="profile-name" class="editorial-name">rawxst.</h1>
                 <span id="profile-pronouns" class="pronoun-tag">he/him</span>
               </div>
               <p id="profile-tagline" class="hero-tagline">late nights, good music &amp; favorite games.</p>
@@ -71,27 +72,7 @@
           <div id="social-row" class="social-row"></div>
         </section>
 
-        <!-- Discord Card -->
-        <section class="glass-card discord-card">
-          <div class="discord-row">
-            <div class="discord-avatar-wrap">
-              <div id="discord-avatar" class="discord-avatar"></div>
-              <span id="discord-status-dot" class="discord-status-dot dnd"></span>
-            </div>
-            <div class="discord-info">
-              <div class="discord-name-row">
-                <span id="discord-display-name" class="discord-display">rawxst</span>
-                <button id="copy-discord-btn" class="copy-handle-btn" type="button" title="Copy Discord handle">
-                  <span id="discord-username">@rawxst</span>
-                </button>
-              </div>
-              <p id="discord-status-line" class="discord-status-line">vibing on discord</p>
-            </div>
-            <span id="discord-live-badge" class="discord-badge-pill">Discord</span>
-          </div>
-        </section>
-
-        <!-- Single Unified Music Card (Apple Music + MP3 + Ambient Synth) -->
+        <!-- Single Unified Music Card (Apple Music + MP3 + Timespan + Cover) -->
         <section class="glass-card music-card">
           <div class="music-top-row">
             <div id="music-cover-wrap" class="music-cover-wrap">
@@ -173,39 +154,65 @@
         </section>
       </div>
 
-      <!-- Right Column: Rotating Favorite Games Showcase -->
-      <section class="games-section">
-        <div class="games-header">
-          <h2 class="games-heading">Favorite games</h2>
-          <button id="add-game-quick-btn" class="mini-pill-btn" type="button">+ Add game</button>
-        </div>
-
-        <div id="games-stage" class="games-stage">
-          <div id="games-grid" class="games-grid"></div>
-
-          <!-- Bigger Side Controls for Rotating & Shuffling -->
-          <div class="games-side-rail" aria-label="Game rotation and shuffle controls">
-            <button id="rotate-next-btn" class="side-action-btn hidden" type="button" aria-label="Next game" title="Next">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="9 18 15 12 9 6"/>
-              </svg>
-            </button>
-            <button id="shuffle-games-btn" class="side-action-btn side-shuffle-btn" type="button" aria-label="Shuffle games" title="Shuffle games">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/>
-                <polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/>
-                <line x1="4" y1="4" x2="9" y2="9"/>
-              </svg>
-            </button>
-            <button id="rotate-prev-btn" class="side-action-btn hidden" type="button" aria-label="Previous game" title="Previous">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="15 18 9 12 15 6"/>
-              </svg>
-            </button>
+      <!-- Right Column: Wide Discord Presence Card + Rotating Favorite Games Deck -->
+      <div class="right-pane">
+        <!-- Wide Discord Presence Card (Top Right) -->
+        <section class="glass-card discord-card">
+          <div class="discord-top-header">
+            <div class="discord-avatar-wrap">
+              <div id="discord-avatar" class="discord-avatar"></div>
+              <span id="discord-status-dot" class="discord-status-dot dnd"></span>
+            </div>
+            <div class="discord-identity">
+              <span id="discord-display-name" class="discord-display">rawxst</span>
+              <button id="copy-discord-btn" class="copy-handle-btn" type="button" title="Copy Discord handle">
+                <span id="discord-username">@rawxst</span>
+              </button>
+            </div>
           </div>
-        </div>
-        <div id="games-dots" class="games-dots hidden" aria-hidden="true"></div>
-      </section>
+
+          <div class="discord-activity-hero">
+            <p id="discord-status-line" class="discord-status-headline">vibing on discord</p>
+            <p id="discord-status-sub" class="discord-status-sub">dm's open • late night sessions</p>
+          </div>
+
+          <span id="discord-live-badge" class="discord-badge-pill">Discord</span>
+        </section>
+
+        <!-- Rotating Favorite Games Showcase (Bottom Right) -->
+        <section class="games-section">
+          <div class="games-header">
+            <h2 class="games-heading">Favorite games</h2>
+            <button id="add-game-quick-btn" class="mini-pill-btn" type="button">+ Add game</button>
+          </div>
+
+          <div id="games-stage" class="games-stage">
+            <div id="games-grid" class="games-grid"></div>
+
+            <!-- Bigger Side Controls for Rotating & Shuffling -->
+            <div class="games-side-rail" aria-label="Game rotation and shuffle controls">
+              <button id="rotate-next-btn" class="side-action-btn hidden" type="button" aria-label="Next game" title="Next">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="9 18 15 12 9 6"/>
+                </svg>
+              </button>
+              <button id="shuffle-games-btn" class="side-action-btn side-shuffle-btn" type="button" aria-label="Shuffle games" title="Shuffle games">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/>
+                  <polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/>
+                  <line x1="4" y1="4" x2="9" y2="9"/>
+                </svg>
+              </button>
+              <button id="rotate-prev-btn" class="side-action-btn hidden" type="button" aria-label="Previous game" title="Previous">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="15 18 9 12 15 6"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div id="games-dots" class="games-dots hidden" aria-hidden="true"></div>
+        </section>
+      </div>
 
     </div>
   </main>
