@@ -131,15 +131,19 @@
     toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
   }
 
+  const studioFx = new window.StudioEffects(document.getElementById("fx-canvas"));
+
   function applyThemeAnd3D() {
     const glassStyle = state.theme.glassStyle || "translucent";
     document.documentElement.dataset.glass = glassStyle;
     const is3D = state.theme.enable3D !== false;
-    document.body.classList.toggle("fx-3d", is3D);
-    const fxCanvas = document.getElementById("fx-canvas");
-    if (fxCanvas) {
-      fxCanvas.classList.toggle("hidden", !is3D);
-    }
+    studioFx.configure({
+      bgMode: state.theme.bgMode || "photo",
+      textureMode: state.theme.textureMode || "none",
+      enable3D: is3D,
+      clickSpark: state.theme.clickSpark !== false,
+      uiSounds: state.theme.uiSounds !== false,
+    });
   }
 
   function updateTimespanLabel() {
@@ -422,6 +426,7 @@
     if (games.length <= 1) return;
     rotationOffset = (rotationOffset + delta + games.length) % games.length;
     staggerPresetIdx = (staggerPresetIdx + 1) % STAGGER_PRESETS.length;
+    studioFx.playUiSound("whoosh");
     renderGames(delta >= 0 ? "next" : "prev");
   }
 
@@ -436,6 +441,7 @@
       saveConfig(state);
     }
     staggerPresetIdx = (staggerPresetIdx + 1) % STAGGER_PRESETS.length;
+    studioFx.playUiSound("whoosh");
     renderGames("shuffle");
   }
 
@@ -675,8 +681,12 @@
     form.profileTagline.value = state.profile.tagline || "";
     form.profileAvatarUrl.value = state.profile.avatarUrl || "";
     form.backgroundUrl.value = state.theme.backgroundUrl || "";
+    form.bgMode.value = state.theme.bgMode || "photo";
+    form.textureMode.value = state.theme.textureMode || "none";
     form.glassStyle.value = state.theme.glassStyle || "translucent";
     form.enable3D.checked = state.theme.enable3D !== false;
+    form.clickSpark.checked = state.theme.clickSpark !== false;
+    form.uiSounds.checked = state.theme.uiSounds !== false;
     const appleSocial = (state.profile.socials || []).find((s) => s.icon === "applemusic");
     form.appleMusicSocialUrl.value = appleSocial?.url || "";
 
@@ -982,8 +992,12 @@
     state.profile.tagline = form.profileTagline.value.trim();
     state.profile.avatarUrl = form.profileAvatarUrl.value.trim();
     state.theme.backgroundUrl = form.backgroundUrl.value.trim() || "./assets/bg.jpg";
+    state.theme.bgMode = form.bgMode.value || "photo";
+    state.theme.textureMode = form.textureMode.value || "none";
     state.theme.glassStyle = form.glassStyle.value || "translucent";
     state.theme.enable3D = Boolean(form.enable3D.checked);
+    state.theme.clickSpark = Boolean(form.clickSpark.checked);
+    state.theme.uiSounds = Boolean(form.uiSounds.checked);
     const appleSocialInput = form.appleMusicSocialUrl.value.trim();
     const socials = state.profile.socials || [];
     const existingApple = socials.find((s) => s.icon === "applemusic");
@@ -1138,118 +1152,6 @@
     }
   });
 
-  // =========================================================
-  // 3D Depth Particle Field, Parallax & Interactive Card Tilt
-  // =========================================================
-  function init3DEffects() {
-    const canvas = document.getElementById("fx-canvas");
-    if (canvas) {
-      const ctx = canvas.getContext("2d");
-      let w = window.innerWidth;
-      let h = window.innerHeight;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const count = 90;
-      const stars = Array.from({ length: count }, () => ({
-        x: (Math.random() - 0.5) * 2,
-        y: (Math.random() - 0.5) * 2,
-        z: Math.random() * 1.4 + 0.15,
-        speed: 0.0008 + Math.random() * 0.0014,
-      }));
-      let mouseX = 0;
-      let mouseY = 0;
-      let targetX = 0;
-      let targetY = 0;
-
-      const resize = () => {
-        w = window.innerWidth;
-        h = window.innerHeight;
-        canvas.width = Math.floor(w * dpr);
-        canvas.height = Math.floor(h * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      };
-      resize();
-      window.addEventListener("resize", resize);
-
-      window.addEventListener("pointermove", (e) => {
-        if (state.theme.enable3D === false) return;
-        targetX = (e.clientX / Math.max(1, w) - 0.5) * 2;
-        targetY = (e.clientY / Math.max(1, h) - 0.5) * 2;
-      });
-
-      const tick = () => {
-        mouseX += (targetX - mouseX) * 0.05;
-        mouseY += (targetY - mouseY) * 0.05;
-
-        if (state.theme.enable3D !== false) {
-          document.documentElement.style.setProperty("--bg-x", `${(-mouseX * 16).toFixed(1)}px`);
-          document.documentElement.style.setProperty("--bg-y", `${(-mouseY * 12).toFixed(1)}px`);
-
-          ctx.clearRect(0, 0, w, h);
-          const cx = w * 0.5;
-          const cy = h * 0.5;
-          const focal = Math.min(w, h) * 0.65;
-
-          for (const s of stars) {
-            s.z -= s.speed;
-            if (s.z <= 0.08) {
-              s.x = (Math.random() - 0.5) * 2;
-              s.y = (Math.random() - 0.5) * 2;
-              s.z = 1.5;
-            }
-            const px = cx + ((s.x - mouseX * 0.14) / s.z) * focal;
-            const py = cy + ((s.y - mouseY * 0.14) / s.z) * focal;
-            if (px < -10 || px > w + 10 || py < -10 || py > h + 10) continue;
-
-            const depthAlpha = Math.max(0.08, Math.min(0.65, (1.55 - s.z) * 0.45));
-            const radius = Math.max(0.7, (1.6 - s.z) * 1.5);
-            ctx.fillStyle = `rgba(225, 238, 255, ${depthAlpha.toFixed(3)})`;
-            ctx.beginPath();
-            ctx.arc(px, py, radius, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        } else {
-          document.documentElement.style.setProperty("--bg-x", "0px");
-          document.documentElement.style.setProperty("--bg-y", "0px");
-        }
-        requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    }
-
-    if (!window.matchMedia("(pointer: coarse)").matches) {
-      document.addEventListener("pointermove", (e) => {
-        if (state.theme.enable3D === false) return;
-        const card = e.target.closest(".glass-card, .game-tile");
-        if (!card) return;
-        const rect = card.getBoundingClientRect();
-        const nx = (e.clientX - rect.left) / Math.max(1, rect.width);
-        const ny = (e.clientY - rect.top) / Math.max(1, rect.height);
-        const rx = (0.5 - ny) * 11;
-        const ry = (nx - 0.5) * 11;
-
-        card.style.setProperty("--rx", `${rx.toFixed(2)}deg`);
-        card.style.setProperty("--ry", `${ry.toFixed(2)}deg`);
-        card.style.setProperty("--tz", "8px");
-        card.style.setProperty("--glare-x", `${(nx * 100).toFixed(1)}%`);
-        card.style.setProperty("--glare-y", `${(ny * 100).toFixed(1)}%`);
-      });
-
-      document.addEventListener(
-        "pointerout",
-        (e) => {
-          const card = e.target.closest?.(".glass-card, .game-tile");
-          if (!card) return;
-          if (!card.contains(e.relatedTarget)) {
-            card.style.setProperty("--rx", "0deg");
-            card.style.setProperty("--ry", "0deg");
-            card.style.setProperty("--tz", "0px");
-          }
-        },
-        true
-      );
-    }
-  }
-
   // Boot
   applyThemeAnd3D();
   renderBackground();
@@ -1260,7 +1162,6 @@
   updateTimespanLabel();
   renderGames();
   musicEngine.configure(state.music);
-  init3DEffects();
 
   if (!state.theme.clickToEnter) {
     entryGate.classList.add("dismissed");

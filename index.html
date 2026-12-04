@@ -14,10 +14,11 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Scenic Twilight Backdrop + 3D Depth Particles -->
+  <!-- Scenic Twilight Backdrop + 3D Depth / Background Studio + Texture Lab -->
   <div id="bg-media-wrap" class="bg-media-wrap" aria-hidden="true"></div>
   <canvas id="fx-canvas" class="fx-canvas" aria-hidden="true"></canvas>
   <div class="bg-scrim" aria-hidden="true"></div>
+  <div class="texture-overlay" aria-hidden="true"></div>
 
   <!-- Minimal Floating Top-Right Controls -->
   <header class="top-controls">
@@ -267,6 +268,26 @@
           </label>
           <div class="form-grid">
             <label class="field">
+              <span>Background Mode (Studio)</span>
+              <select name="bgMode">
+                <option value="photo">Twilight Photo / MP4</option>
+                <option value="aurora">Aurora Shaders</option>
+                <option value="silk">Silk Waves</option>
+                <option value="topography">Topography Contours</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Texture Overlay (Texture Lab)</span>
+              <select name="textureMode">
+                <option value="none">Clean (None)</option>
+                <option value="reeded">Reeded Glass</option>
+                <option value="grain">Film Grain</option>
+                <option value="dots">Halftone Dots</option>
+              </select>
+            </label>
+          </div>
+          <div class="form-grid">
+            <label class="field">
               <span>Glass Theme</span>
               <select name="glassStyle">
                 <option value="translucent">Translucent Glass (Default)</option>
@@ -275,10 +296,26 @@
               </select>
             </label>
             <label class="field checkbox-field">
-              <span>3D Effects</span>
+              <span>3D &amp; Interactive FX</span>
               <div class="toggle-row">
                 <input id="toggle-3d-checkbox" name="enable3D" type="checkbox" checked />
-                <label for="toggle-3d-checkbox">Enable 3D tilt, glare &amp; depth</label>
+                <label for="toggle-3d-checkbox">3D tilt, glare &amp; parallax</label>
+              </div>
+            </label>
+          </div>
+          <div class="form-grid">
+            <label class="field checkbox-field">
+              <span>ClickSpark</span>
+              <div class="toggle-row">
+                <input id="toggle-spark-checkbox" name="clickSpark" type="checkbox" checked />
+                <label for="toggle-spark-checkbox">Micro-sparks on click</label>
+              </div>
+            </label>
+            <label class="field checkbox-field">
+              <span>Sound Lab UI SFX</span>
+              <div class="toggle-row">
+                <input id="toggle-sfx-checkbox" name="uiSounds" type="checkbox" checked />
+                <label for="toggle-sfx-checkbox">Subtle glass tap sounds</label>
               </div>
             </label>
           </div>
@@ -404,6 +441,7 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="config.js"></script>
+  <script src="effects.js"></script>
   <script src="audio.js"></script>
   <script src="app.js"></script>
 </body>

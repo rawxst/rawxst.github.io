@@ -21,8 +21,12 @@ window.RAWXST_CONFIG = {
 
   theme: {
     backgroundUrl: "./assets/bg.jpg",
+    bgMode: "photo", // "photo" | "aurora" | "silk" | "topography" (React Bits Background Studio styles)
+    textureMode: "none", // "none" | "reeded" | "grain" | "dots" (React Bits Texture Lab styles)
     glassStyle: "translucent", // "translucent" | "crystal" | "frosted"
     enable3D: true,
+    clickSpark: true,
+    uiSounds: true,
     clickToEnter: true,
     enterPrompt: "click anywhere to enter",
   },
