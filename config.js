@@ -9,13 +9,13 @@ window.RAWXST_CONFIG = {
     name: "rawxst",
     pronouns: "he/him",
     tagline: "late nights, good music & favorite games.",
-    avatarUrl: "",
+    avatarUrl: "https://cdn.discordapp.com/avatars/803447834211778580/3ccbcc4eef534fa1a93b627743dce027.png?size=4096",
     socials: [
       { label: "Discord", value: "rawxst", action: "copy", icon: "discord", color: "#818cf8" },
-      { label: "Apple Music", url: "https://music.apple.com/", icon: "applemusic", color: "#fa586a" },
+      { label: "Apple Music", url: "https://music.apple.com/in/album/before-you-go/6800871785?i=6800871790", icon: "applemusic", color: "#fa586a" },
       { label: "Spotify", url: "https://open.spotify.com/", icon: "spotify", color: "#4ade80" },
       { label: "Steam", url: "https://steamcommunity.com/", icon: "steam", color: "#e2e8f0" },
-      { label: "GitHub", url: "https://github.com/", icon: "github", color: "#cbd5e1" },
+      { label: "GitHub", url: "https://github.com/rawxst", icon: "github", color: "#cbd5e1" },
     ],
   },
 
@@ -26,27 +26,21 @@ window.RAWXST_CONFIG = {
   },
 
   discord: {
-    // Optional: Add your Discord User ID and join https://discord.gg/lanyard
-    // to sync your live Discord status, avatar, and Spotify/Game activity.
-    lanyardUserId: "",
+    // Live Discord status, avatar, and Spotify/Game activity via Lanyard
+    lanyardUserId: "803447834211778580",
     displayName: "rawxst",
     username: "rawxst",
     status: "dnd", // "online" | "idle" | "dnd" | "offline"
     statusLine: "vibing on discord • dm's open",
-    avatarUrl: "",
+    avatarUrl: "https://cdn.discordapp.com/avatars/803447834211778580/3ccbcc4eef534fa1a93b627743dce027.png?size=4096",
   },
 
   music: {
-    // Paste any Apple Music song, album, or playlist link (e.g. "https://music.apple.com/us/album/...?i=...")
-    // to automatically pull the song cover/info and embed the Apple Music player.
-    appleMusicUrl: "",
-    // Optional custom cover image URL for local MP3 / ambient loop (leave "" for default cover art)
-    coverUrl: "",
-    // Set to "./assets/music.mp3" or any direct audio URL,
-    // or click "+ MP3" on the site. Leave "" for built-in ambient synth.
-    audioUrl: "",
-    title: "Twilight Pines",
-    artist: "rawxst radio",
+    appleMusicUrl: "https://music.apple.com/in/album/before-you-go/6800871785?i=6800871790",
+    coverUrl: "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/c2/79/65/c2796545-90bc-a06a-938c-b721d94c9bad/859744043084_cover.jpg/600x600bb.jpg",
+    audioUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/f0/84/80/f08480d5-8ac2-8cf3-b6eb-6338dc26d993/mzaf_15608382341752265795.plus.aac.p.m4a",
+    title: "before you go",
+    artist: "Ailey Rain",
     defaultVolume: 0.45,
     autoplayOnEnter: true,
   },

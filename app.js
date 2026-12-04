@@ -3,7 +3,7 @@
  */
 
 (function () {
-  const STORAGE_KEY = "rawxst_profile_v4";
+  const STORAGE_KEY = "rawxst_profile_v5";
 
   const SOCIAL_ICONS = {
     discord:
