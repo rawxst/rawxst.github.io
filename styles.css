@@ -60,6 +60,10 @@ body {
   display: none !important;
 }
 
+body.is-live .edit-only {
+  display: none !important;
+}
+
 /* =========================================================
    Scenic Twilight Background
    ========================================================= */
@@ -243,8 +247,8 @@ body {
 
 .entry-prompt {
   margin-top: 0.5rem;
-  font-size: 0.76rem;
-  letter-spacing: 0.14em;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
   color: var(--text-muted);
   animation: pulseFade 2.2s ease-in-out infinite;
 }
@@ -515,6 +519,7 @@ body.fx-3d .discord-top-header,
 body.fx-3d .discord-activity-hero,
 body.fx-3d .music-top-row,
 body.fx-3d .music-seek-row,
+body.fx-3d .music-controls-row,
 body.fx-3d .music-bottom-row {
   transform: translateZ(18px);
 }
@@ -653,10 +658,17 @@ body.fx-3d .music-bottom-row {
   border-radius: 12px;
   overflow: hidden;
   flex-shrink: 0;
+  cursor: pointer;
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(14, 20, 30, 0.85));
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   display: grid;
   place-items: center;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.music-cover-wrap:hover {
+  transform: scale(1.03);
+  border-color: rgba(255, 255, 255, 0.34);
 }
 
 .music-cover-img {
@@ -671,34 +683,6 @@ body.fx-3d .music-bottom-row {
   width: 20px;
   height: 20px;
   color: rgba(255, 255, 255, 0.35);
-}
-
-.music-play-btn {
-  position: relative;
-  z-index: 2;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(8, 12, 18, 0.52);
-  backdrop-filter: blur(6px);
-  color: #fff;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  opacity: 0.86;
-  transition: transform 0.18s ease, background 0.2s ease, opacity 0.2s ease;
-}
-
-.music-cover-wrap:hover .music-play-btn {
-  opacity: 1;
-  transform: scale(1.08);
-  background: rgba(8, 12, 18, 0.78);
-}
-
-.music-play-btn svg {
-  width: 13px;
-  height: 13px;
 }
 
 .music-meta {
@@ -746,10 +730,10 @@ body.fx-3d .music-bottom-row {
 }
 
 .music-time {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
-  min-width: 2.25rem;
+  min-width: 2.35rem;
 }
 
 .music-time:last-child {
@@ -780,6 +764,96 @@ body.fx-3d .music-bottom-row {
 
 .music-seek-slider:hover::-webkit-slider-thumb {
   transform: scale(1.2);
+}
+
+.music-controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.transport-left {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.transport-right {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.play-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.38rem 0.88rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.11);
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: transform 0.18s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.play-pill-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.36);
+  transform: translateY(-1px);
+}
+
+.play-pill-btn svg {
+  width: 12px;
+  height: 12px;
+}
+
+.icon-transport-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+}
+
+.icon-transport-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.icon-transport-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.music-vol-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 68px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  outline: none;
+  cursor: pointer;
+}
+
+.music-vol-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ffffff;
 }
 
 .music-bottom-row {
@@ -1007,8 +1081,8 @@ body.fx-3d .game-tile-body {
 }
 
 .game-tile.newly-added {
-  border-color: rgba(147, 197, 253, 0.6);
-  box-shadow: 0 0 34px rgba(147, 197, 253, 0.22), 0 24px 54px rgba(0, 0, 0, 0.5);
+  border-color: rgba(226, 236, 248, 0.55);
+  box-shadow: 0 28px 60px rgba(0, 0, 0, 0.58);
 }
 
 @keyframes rotateInNext {

@@ -102,6 +102,14 @@
       document.getElementById("top-play-icon").classList.toggle("hidden", m.isPlaying);
       document.getElementById("top-pause-icon").classList.toggle("hidden", !m.isPlaying);
 
+      const playLabel = document.getElementById("play-label");
+      if (playLabel) playLabel.textContent = m.isPlaying ? "Pause" : "Play";
+
+      const volSlider = document.getElementById("music-volume");
+      if (volSlider && document.activeElement !== volSlider) {
+        volSlider.value = String(Math.round((m.muted ? 0 : m.volume) * 100));
+      }
+
       document.getElementById("vol-on-icon").classList.toggle("hidden", m.muted || m.volume === 0);
       document.getElementById("vol-off-icon").classList.toggle("hidden", !m.muted && m.volume > 0);
       document.getElementById("music-seek-row").classList.toggle("hidden", m.mode !== "file");
@@ -1106,9 +1114,17 @@
   // =========================================================
   // Audio, Copy & Entry Gate
   // =========================================================
+  document.getElementById("music-cover-wrap").addEventListener("click", () => musicEngine.toggle());
   document.getElementById("music-play-btn").addEventListener("click", () => musicEngine.toggle());
+  document.getElementById("music-restart-btn").addEventListener("click", () => {
+    musicEngine.applyStartTime();
+    if (!musicEngine.isPlaying) musicEngine.play();
+  });
   document.getElementById("top-audio-btn").addEventListener("click", () => musicEngine.toggle());
   document.getElementById("music-mute-btn").addEventListener("click", () => musicEngine.toggleMute());
+  document.getElementById("music-volume").addEventListener("input", (e) => {
+    musicEngine.setVolume(Number(e.target.value) / 100);
+  });
   document.getElementById("music-progress").addEventListener("input", (e) => {
     musicEngine.seek(Number(e.target.value));
     const dur = musicEngine.getDuration();
@@ -1153,6 +1169,12 @@
   });
 
   // Boot
+  const isEditMode =
+    window.location.protocol === "file:" ||
+    /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(window.location.hostname) ||
+    new URLSearchParams(window.location.search).has("edit");
+  document.body.classList.toggle("is-live", !isEditMode);
+
   applyThemeAnd3D();
   renderBackground();
   renderProfile();

@@ -31,7 +31,7 @@
       </svg>
     </button>
 
-    <button id="open-customize-btn" class="circle-ctrl muted-ctrl" type="button" title="Customize profile, music & games" aria-label="Customize">
+    <button id="open-customize-btn" class="circle-ctrl muted-ctrl edit-only" type="button" title="Customize profile, music & games" aria-label="Customize">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="12" cy="12" r="3"/>
         <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.82 1 1.48 1.05H21a2 2 0 1 1 0 4h-.09c-.66.05-1.22.45-1.51 1.05z"/>
@@ -73,22 +73,14 @@
           <div id="social-row" class="social-row"></div>
         </section>
 
-        <!-- Single Unified Music Card (Apple Music + MP3 + Timespan + Cover) -->
+        <!-- Single Unified Music Card (Clean Playback Controls + Local-Only Editor Pills) -->
         <section class="glass-card music-card">
           <div class="music-top-row">
-            <div id="music-cover-wrap" class="music-cover-wrap">
+            <div id="music-cover-wrap" class="music-cover-wrap" title="Click to play or pause">
               <img id="music-cover-img" class="music-cover-img hidden" alt="Song cover" />
               <svg class="music-cover-fallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
                 <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
               </svg>
-              <button id="music-play-btn" class="music-play-btn" type="button" aria-label="Play or pause">
-                <svg id="play-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <polygon points="8,5 19,12 8,19"/>
-                </svg>
-                <svg id="pause-icon" class="hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <rect x="7" y="5" width="3.5" height="14" rx="1"/><rect x="13.5" y="5" width="3.5" height="14" rx="1"/>
-                </svg>
-              </button>
             </div>
 
             <div class="music-meta">
@@ -105,7 +97,44 @@
             <span id="music-duration" class="music-time">0:00</span>
           </div>
 
-          <div class="music-bottom-row">
+          <!-- Clean Visitor Playback Controls -->
+          <div class="music-controls-row">
+            <div class="transport-left">
+              <button id="music-restart-btn" class="icon-transport-btn" type="button" title="Restart from start" aria-label="Restart track">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="1 4 1 10 7 10"/>
+                  <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+                </svg>
+              </button>
+
+              <button id="music-play-btn" class="play-pill-btn" type="button" aria-label="Play or pause">
+                <svg id="play-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <polygon points="7,5 19,12 7,19"/>
+                </svg>
+                <svg id="pause-icon" class="hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <rect x="6.5" y="5" width="3.8" height="14" rx="1"/><rect x="13.7" y="5" width="3.8" height="14" rx="1"/>
+                </svg>
+                <span id="play-label">Play</span>
+              </button>
+            </div>
+
+            <div class="transport-right">
+              <button id="music-mute-btn" class="icon-transport-btn" type="button" aria-label="Mute or unmute" title="Mute / Unmute">
+                <svg id="vol-on-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                </svg>
+                <svg id="vol-off-icon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                  <line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>
+                </svg>
+              </button>
+              <input id="music-volume" class="music-vol-slider" type="range" min="0" max="100" value="45" aria-label="Volume" />
+            </div>
+          </div>
+
+          <!-- Editor-Only Pills (hidden automatically on live site) -->
+          <div id="music-edit-pills" class="music-bottom-row edit-only">
             <div class="music-pills-left">
               <button id="open-timespan-btn" class="mini-pill-btn timespan-pill-btn" type="button" title="Set song start / end timespan">
                 <span id="timespan-pill-label">Timespan</span>
@@ -127,17 +156,6 @@
                 <span>Clear</span>
               </button>
             </div>
-
-            <button id="music-mute-btn" class="mute-btn" type="button" aria-label="Mute or unmute">
-              <svg id="vol-on-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
-              </svg>
-              <svg id="vol-off-icon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-                <line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>
-              </svg>
-            </button>
           </div>
 
           <!-- Optional Collapsible Apple Music Iframe (only opened when user clicks "Embed") -->
@@ -184,7 +202,7 @@
         <section class="games-section">
           <div class="games-header">
             <h2 class="games-heading">Favorite games</h2>
-            <button id="add-game-quick-btn" class="mini-pill-btn" type="button">+ Add game</button>
+            <button id="add-game-quick-btn" class="mini-pill-btn edit-only" type="button">+ Add game</button>
           </div>
 
           <div id="games-stage" class="games-stage">
