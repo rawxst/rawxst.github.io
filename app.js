@@ -298,9 +298,10 @@
     }
 
     const visibleCount = Math.min(getVisibleGameCount(), games.length);
+    const canCycle = games.length > 1;
     const canRotate = games.length > visibleCount;
-    prevBtn.classList.toggle("hidden", !canRotate);
-    nextBtn.classList.toggle("hidden", !canRotate);
+    prevBtn.classList.toggle("hidden", !canCycle);
+    nextBtn.classList.toggle("hidden", !canCycle);
     dotsWrap.classList.toggle("hidden", !canRotate);
 
     rotationOffset = ((rotationOffset % games.length) + games.length) % games.length;
@@ -365,7 +366,7 @@
 
   function rotateGames(delta) {
     const games = state.favoriteGames || [];
-    if (games.length <= getVisibleGameCount()) return;
+    if (games.length <= 1) return;
     rotationOffset = (rotationOffset + delta + games.length) % games.length;
     staggerPresetIdx = (staggerPresetIdx + 1) % STAGGER_PRESETS.length;
     renderGames(delta >= 0 ? "next" : "prev");
