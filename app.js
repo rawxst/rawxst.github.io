@@ -102,8 +102,12 @@
       document.getElementById("top-play-icon").classList.toggle("hidden", m.isPlaying);
       document.getElementById("top-pause-icon").classList.toggle("hidden", !m.isPlaying);
 
-      const playLabel = document.getElementById("play-label");
-      if (playLabel) playLabel.textContent = m.isPlaying ? "Pause" : "Play";
+      const playBtn = document.getElementById("music-play-btn");
+      if (playBtn) {
+        const stateText = m.isPlaying ? "Pause" : "Play";
+        playBtn.setAttribute("aria-label", stateText);
+        playBtn.setAttribute("title", stateText);
+      }
 
       const volSlider = document.getElementById("music-volume");
       if (volSlider && document.activeElement !== volSlider) {

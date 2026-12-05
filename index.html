@@ -108,14 +108,13 @@
               </button>
             </div>
 
-            <button id="music-play-btn" class="play-pill-btn" type="button" aria-label="Play or pause">
-              <svg id="play-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <polygon points="7,5 19,12 7,19"/>
+            <button id="music-play-btn" class="play-circle-btn" type="button" title="Play" aria-label="Play">
+              <svg id="play-icon" class="play-glyph" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M7.5 5.25a.75.75 0 0 1 1.14-.64l11 6.75a.75.75 0 0 1 0 1.28l-11 6.75a.75.75 0 0 1-1.14-.64V5.25Z"/>
               </svg>
-              <svg id="pause-icon" class="hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <rect x="6.5" y="5" width="3.8" height="14" rx="1"/><rect x="13.7" y="5" width="3.8" height="14" rx="1"/>
+              <svg id="pause-icon" class="pause-glyph hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <rect x="6.5" y="5" width="4" height="14" rx="1.4"/><rect x="13.5" y="5" width="4" height="14" rx="1.4"/>
               </svg>
-              <span id="play-label">Play</span>
             </button>
 
             <div class="transport-right">
