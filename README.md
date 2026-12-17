@@ -1,13 +1,17 @@
 # rawxst — Personal Profile Website
 
-An original dark frosted-glass editorial bio website for **rawxst**, inspired by moody twilight photography and serif + sans typography.
+Static profile site for **rawxst** with an alpine wallpaper, glass controls, and a game shelf.
 
 ## Features
-- **Centered Entry Gate**: Minimal frosted card over the misty twilight pine lake backdrop (`./assets/bg.jpg`) that smoothly fades in the main layout and unlocks audio autoplay.
-- **Identity Header**: Editorial `rawxst` serif display name, pronouns, tagline, bio, location, tags, and circular social icons with hover tooltips.
-- **Discord Profile Card**: Displays your status indicator, clickable `@rawxst` handle, About Me, and current activity (with optional live sync via [Lanyard](https://github.com/Phineas/lanyard)).
-- **Background Music Card**: Built-in audio player with 16-bar frequency visualizer, play/pause, seek bar, volume slider, **Add MP3** local file picker, and a Web Audio ambient synth fallback.
-- **Favorite Games Spotlight**: Interactive game spotlight showing genre, platform, hours/rank, personal note, and a **+ Add Game** / **Customize** modal (persists to `localStorage` with `config.js` export).
+
+- **Profile** shows the name, pronouns, tagline, and social links as soon as the page opens. The welcome screen is optional.
+- **Discord** follows your presence, activity, username, and avatar in real time through [Lanyard](https://github.com/Phineas/lanyard). The site checks periodically if the live connection drops.
+- **Music** plays the full track through YouTube on the published site, with a preview fallback. It supports seeking, restarting, volume, Apple Music, local audio, and an ambient fallback.
+- **Favorite games** opens notes from each cover. Swipe the shelf or use the arrow buttons when more covers are available.
+
+Open **Customize profile** from a local preview or add `?edit=1` to the site URL. Settings are saved in the current browser. Use **Export settings** to download a `config.js` for your own deployment.
+
+For Discord sync, the configured user needs to be in the [Lanyard Discord server](https://discord.gg/lanyard), which makes the user's shared presence available through its public API. The Discord ID is already set in `config.js`. Leave the custom avatar URL blank to use the Discord profile picture for the main portrait.
 
 ## Quick Start
 Open `index.html` directly in your browser, or run a local server from this folder:

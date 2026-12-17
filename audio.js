@@ -12,26 +12,22 @@
       this.onVisualizer = options.onVisualizer || (() => {});
 
       this.mode = "synth"; // "youtube" | "file" | "synth"
+      this.videoId = null;
+      this.videoPlayer = null;
+      this.videoReady = false;
+      this.videoProgressTimer = null;
+      this.videoLoadTimer = null;
       this.isPlaying = false;
+      this.isLoading = false;
+      this.playRequest = 0;
       this.volume = 0.45;
+      this.lastVolume = this.volume;
       this.muted = false;
       this.title = "Midnight Drift (Ambient Loop)";
       this.artist = "rawxst radio";
       this.startTime = 0;
       this.endTime = 0;
       this.pendingStartSeek = false;
-      this.fallbackAudioUrl = "";
-
-      this.audioEl = new Audio();
-      this.audioEl.loop = false;
-      this.audioEl.preload = "auto";
-
-      this.ytPlayer = null;
-      this.ytReady = false;
-      this.ytVideoId = null;
-      this.ytPendingPlay = false;
-      this.ytTimer = null;
-      this.ytHost = null;
 
       this.ctx = null;
       this.masterGain = null;
@@ -43,7 +39,7 @@
       this.objectUrl = null;
       this.rafId = null;
 
-      this.bindAudioElementEvents();
+      this.createAudioElement();
     }
 
     static parseYoutubeId(rawUrl) {
@@ -51,12 +47,14 @@
       if (!str) return null;
       try {
         const u = new URL(str);
+        if (u.protocol !== "https:" && u.protocol !== "http:") return null;
         const host = u.hostname.toLowerCase();
         if (host === "youtu.be") {
           const id = u.pathname.split("/").filter(Boolean)[0];
           return /^[a-zA-Z0-9_-]{11}$/.test(id || "") ? id : null;
         }
-        if (host.endsWith("youtube.com") || host.endsWith("youtube-nocookie.com")) {
+        if (host === "youtube.com" || host === "www.youtube.com" || host === "m.youtube.com" ||
+            host === "www.youtube-nocookie.com" || host === "music.youtube.com") {
           const v = u.searchParams.get("v");
           if (/^[a-zA-Z0-9_-]{11}$/.test(v || "")) return v;
           const parts = u.pathname.split("/").filter(Boolean);
@@ -95,19 +93,8 @@
 
     applyStartTime() {
       if (this.mode === "youtube") {
-        const target = this.getClampedStartTime();
-        if (this.ytReady && this.ytPlayer && typeof this.ytPlayer.seekTo === "function") {
-          this.ytPlayer.seekTo(target, true);
-          this.pendingStartSeek = false;
-          const duration = this.getDuration();
-          this.onProgress({
-            current: target,
-            duration,
-            percent: duration > 0 ? (target / duration) * 100 : 0,
-          });
-        } else {
-          this.pendingStartSeek = true;
-        }
+        this.pendingStartSeek = !this.videoReady;
+        if (this.videoReady) this.videoPlayer.seekTo(this.getClampedStartTime(), true);
         return;
       }
       if (this.mode !== "file") return;
@@ -126,9 +113,12 @@
       }
     }
 
-    bindAudioElementEvents() {
-      this.audioEl.addEventListener("loadedmetadata", () => {
-        if (this.mode !== "file") return;
+    createAudioElement() {
+      const audio = new Audio();
+      this.audioEl = audio;
+      audio.preload = "auto";
+      audio.addEventListener("loadedmetadata", () => {
+        if (audio !== this.audioEl || this.mode !== "file") return;
         if (this.pendingStartSeek || this.startTime > 0) {
           this.applyStartTime();
         } else {
@@ -137,11 +127,11 @@
         }
       });
 
-      this.audioEl.addEventListener("timeupdate", () => {
-        if (this.mode !== "file") return;
+      audio.addEventListener("timeupdate", () => {
+        if (audio !== this.audioEl || this.mode !== "file") return;
         const current = this.audioEl.currentTime || 0;
         const duration = this.audioEl.duration || 0;
-        if (this.endTime > this.startTime && current >= this.endTime) {
+        if (!audio.ended && this.endTime > this.startTime && current >= this.endTime) {
           this.applyStartTime();
           return;
         }
@@ -152,26 +142,25 @@
         });
       });
 
-      this.audioEl.addEventListener("ended", () => {
-        if (this.mode !== "file") return;
+      audio.addEventListener("ended", () => {
+        if (audio !== this.audioEl || this.mode !== "file" || !audio.ended) return;
         this.applyStartTime();
         if (this.isPlaying) {
-          this.audioEl.play().catch(() => {});
+          this.isPlaying = false;
+          this.play();
         }
       });
 
-      this.audioEl.addEventListener("error", () => {
-        if (this.mode === "file") {
-          console.warn("Custom audio failed to load; falling back to ambient synth.");
-          this.mode = "synth";
-          this.title = "Midnight Drift (Ambient Fallback)";
-          this.artist = "rawxst radio";
-          if (this.isPlaying) {
-            this.startSynth();
-          }
-          this.emitState();
-        }
+      audio.addEventListener("error", () => {
+        if (audio !== this.audioEl || this.mode !== "file" || audio.error?.code === 1) return;
+        this.fallbackToSynth();
       });
+    }
+
+    fallbackToSynth() {
+      const resume = this.isPlaying || this.isLoading;
+      this.configure({ title: "Midnight Drift (Ambient Fallback)", artist: "rawxst radio" });
+      if (resume) this.play();
     }
 
     ensureAudioContext() {
@@ -192,199 +181,28 @@
       }
     }
 
-    ensureYoutubeApi() {
-      if (window.YT && window.YT.Player) {
-        return Promise.resolve();
-      }
-      if (window.__rawxstYtApiPromise) {
-        return window.__rawxstYtApiPromise;
-      }
-      window.__rawxstYtApiPromise = new Promise((resolve, reject) => {
-        const prevReady = window.onYouTubeIframeAPIReady;
-        window.onYouTubeIframeAPIReady = () => {
-          if (typeof prevReady === "function") {
-            try { prevReady(); } catch (_) {}
-          }
-          resolve();
-        };
-        const existing = document.querySelector('script[src*="youtube.com/iframe_api"]');
-        if (!existing) {
-          const s = document.createElement("script");
-          s.src = "https://www.youtube.com/iframe_api";
-          s.async = true;
-          s.onerror = () => reject(new Error("YouTube IFrame API failed to load"));
-          document.head.appendChild(s);
-        }
-      });
-      return window.__rawxstYtApiPromise;
-    }
-
-    ensureYoutubeHost() {
-      if (this.ytHost) return this.ytHost;
-      const host = document.createElement("div");
-      host.id = "yt-audio-host";
-      host.setAttribute("aria-hidden", "true");
-      host.style.cssText =
-        "position:fixed;left:-9999px;top:-9999px;width:200px;height:200px;opacity:0;pointer-events:none;overflow:hidden;";
-      const slot = document.createElement("div");
-      slot.id = "yt-audio-slot";
-      host.appendChild(slot);
-      document.body.appendChild(host);
-      this.ytHost = host;
-      return host;
-    }
-
-    startYoutubeProgressLoop() {
-      this.stopYoutubeProgressLoop();
-      this.ytTimer = setInterval(() => {
-        if (this.mode !== "youtube" || !this.ytReady || !this.ytPlayer) return;
-        const current = this.getCurrentTime();
-        const duration = this.getDuration();
-        if (this.endTime > this.startTime && current >= this.endTime) {
-          this.applyStartTime();
-          return;
-        }
-        if (duration > 0) {
-          this.onProgress({
-            current,
-            duration,
-            percent: Math.min(100, (current / duration) * 100),
-          });
-        }
-      }, 250);
-    }
-
-    stopYoutubeProgressLoop() {
-      if (this.ytTimer) {
-        clearInterval(this.ytTimer);
-        this.ytTimer = null;
-      }
-    }
-
-    fallbackFromYoutube() {
-      if (this.mode !== "youtube") return;
-      const wasPlaying = this.isPlaying || this.ytPendingPlay;
-      this.ytPendingPlay = false;
-      this.stopYoutubeProgressLoop();
-      this.stopYoutubePlayback();
-      if (this.fallbackAudioUrl) {
-        this.configure({
-          youtubeUrl: "",
-          audioUrl: this.fallbackAudioUrl,
-          title: this.title,
-          artist: this.artist,
-          defaultVolume: this.volume,
-          startTime: this.startTime,
-          endTime: this.endTime,
-        });
-      } else {
-        this.mode = "synth";
-        this.emitState();
-      }
-      if (wasPlaying) this.play();
-    }
-
-    stopYoutubePlayback() {
-      this.stopYoutubeProgressLoop();
-      if (this.ytReady && this.ytPlayer && typeof this.ytPlayer.pauseVideo === "function") {
-        try { this.ytPlayer.pauseVideo(); } catch (_) {}
-      }
-    }
-
-    async initYoutubePlayer(videoId) {
-      this.ytVideoId = videoId;
-      this.ensureYoutubeHost();
-      try {
-        await this.ensureYoutubeApi();
-      } catch (_) {
-        this.fallbackFromYoutube();
-        return;
-      }
-      if (this.mode !== "youtube" || this.ytVideoId !== videoId) return;
-
-      if (this.ytPlayer && this.ytReady) {
-        if (this.ytPendingPlay || this.isPlaying) {
-          this.ytPlayer.loadVideoById({ videoId, startSeconds: Math.floor(this.startTime || 0) });
-        } else {
-          this.ytPlayer.cueVideoById({ videoId, startSeconds: Math.floor(this.startTime || 0) });
-        }
-        return;
-      }
-
-      if (this.ytPlayer) return;
-
-      const playerVars = {
-        autoplay: 0,
-        controls: 0,
-        disablekb: 1,
-        fs: 0,
-        modestbranding: 1,
-        playsinline: 1,
-        rel: 0,
-      };
-      if (window.location.protocol === "http:" || window.location.protocol === "https:") {
-        playerVars.origin = window.location.origin;
-      }
-
-      this.ytPlayer = new window.YT.Player("yt-audio-slot", {
-        width: "200",
-        height: "200",
-        videoId,
-        playerVars,
-        events: {
-          onReady: () => {
-            this.ytReady = true;
-            this.applyVolume();
-            if (this.mode !== "youtube") {
-              this.stopYoutubePlayback();
-              return;
-            }
-            if (this.startTime > 0 || this.pendingStartSeek) {
-              this.applyStartTime();
-            } else {
-              const dur = this.getDuration();
-              if (dur > 0) this.onProgress({ current: 0, duration: dur, percent: 0 });
-            }
-            if (this.ytPendingPlay) {
-              this.ytPendingPlay = false;
-              this.ytPlayer.playVideo();
-            }
-          },
-          onStateChange: (ev) => {
-            if (this.mode !== "youtube") return;
-            const YTState = window.YT?.PlayerState || {};
-            if (ev.data === YTState.PLAYING) {
-              this.isPlaying = true;
-              this.ytPendingPlay = false;
-              this.applyVolume();
-              const dur = this.getDuration();
-              const cur = this.getCurrentTime();
-              if (dur > 0) {
-                this.onProgress({ current: cur, duration: dur, percent: (cur / dur) * 100 });
-              }
-              this.startYoutubeProgressLoop();
-              this.startVisualizerLoop();
-              this.emitState();
-            } else if (ev.data === YTState.PAUSED) {
-              this.isPlaying = false;
-              this.stopYoutubeProgressLoop();
-              this.emitState();
-            } else if (ev.data === YTState.ENDED) {
-              const target = this.getClampedStartTime();
-              this.ytPlayer.seekTo(target, true);
-              this.ytPlayer.playVideo();
-            }
-          },
-          onError: () => {
-            this.fallbackFromYoutube();
-          },
-        },
-      });
-    }
-
     configure({ audioUrl, youtubeUrl, title, artist, defaultVolume, startTime, endTime }) {
+      const videoId = location.protocol === "file:" ? null : MusicEngine.parseYoutubeId(youtubeUrl);
+      const source = audioUrl?.trim() || "";
+      const sourceChanged = source !== (this.audioEl.getAttribute("src") || "") || videoId !== this.videoId;
+      if (sourceChanged) {
+        this.stopPlayback();
+        this.destroyVideo();
+        this.videoId = videoId;
+        // A local analyser stays connected to its element. Use a fresh one for
+        // the next track so cross-origin streams can still play normally.
+        this.fileSourceNode?.disconnect();
+        this.fileSourceNode = null;
+        this.audioEl.removeAttribute("src");
+        this.audioEl.load();
+        if (this.objectUrl) URL.revokeObjectURL(this.objectUrl);
+        this.objectUrl = null;
+        this.createAudioElement();
+        this.onProgress({ current: 0, duration: 0, percent: 0 });
+      }
       if (typeof defaultVolume === "number") {
         this.volume = Math.max(0, Math.min(1, defaultVolume));
+        if (this.volume > 0) this.lastVolume = this.volume;
       }
       if (startTime !== undefined) {
         this.startTime = MusicEngine.parseTimestamp(startTime);
@@ -395,86 +213,52 @@
       this.title = title || "Midnight Drift (Ambient Loop)";
       this.artist = artist || "rawxst radio";
 
-      const ytId = MusicEngine.parseYoutubeId(youtubeUrl) || MusicEngine.parseYoutubeId(audioUrl);
-      this.fallbackAudioUrl = !MusicEngine.parseYoutubeId(audioUrl) ? (audioUrl || "").trim() : "";
-
-      if (ytId) {
-        this.mode = "youtube";
-        this.stopSynth();
-        this.audioEl.pause();
-        this.audioEl.removeAttribute("src");
-        this.pendingStartSeek = this.startTime > 0;
-        this.initYoutubePlayer(ytId);
-      } else if (this.fallbackAudioUrl) {
-        this.mode = "file";
-        this.ytPendingPlay = false;
-        this.stopYoutubePlayback();
-        this.stopSynth();
-        const nextSrc = this.fallbackAudioUrl;
+      if (source || videoId) {
+        this.mode = videoId ? "youtube" : "file";
         this.pendingStartSeek = true;
-        if (this.audioEl.getAttribute("src") !== nextSrc) {
-          this.audioEl.src = nextSrc;
+        if (sourceChanged && source) {
+          this.audioEl.src = source;
         } else {
           this.applyStartTime();
         }
-        this.audioEl.volume = this.muted ? 0 : this.volume;
       } else {
         this.mode = "synth";
-        this.ytPendingPlay = false;
-        this.stopYoutubePlayback();
         this.pendingStartSeek = false;
-        this.audioEl.pause();
-        this.audioEl.removeAttribute("src");
       }
+      this.applyVolume();
       this.emitState();
     }
 
     loadLocalFile(file) {
       if (!file) return;
-      this.ytPendingPlay = false;
-      this.stopYoutubePlayback();
-      if (this.objectUrl) {
-        URL.revokeObjectURL(this.objectUrl);
-      }
-      this.objectUrl = URL.createObjectURL(file);
-      this.mode = "file";
-      this.stopSynth();
-      this.pendingStartSeek = this.startTime > 0;
-      this.audioEl.src = this.objectUrl;
-      this.audioEl.volume = this.muted ? 0 : this.volume;
-
-      const cleanName = file.name.replace(/\.[^/.]+$/, "");
-      this.title = cleanName || "Custom Track";
-      this.artist = "Local Audio";
+      const source = URL.createObjectURL(file);
+      this.configure({
+        audioUrl: source,
+        title: file.name.replace(/\.[^/.]+$/, "") || "Custom Track",
+        artist: "Local Audio",
+      });
+      this.objectUrl = source;
       this.play();
     }
 
     setTimespan(startVal, endVal, jumpNow = false) {
       this.startTime = MusicEngine.parseTimestamp(startVal);
       this.endTime = MusicEngine.parseTimestamp(endVal);
-      if (jumpNow && (this.mode === "file" || this.mode === "youtube")) {
+      if (jumpNow && this.mode !== "synth") {
         this.applyStartTime();
       }
       this.emitState();
     }
 
     async play() {
+      if (this.isPlaying || this.isLoading) return;
+      if (this.mode === "youtube") return this.playVideo();
+      const request = ++this.playRequest;
       this.ensureAudioContext();
 
-      if (this.mode === "youtube") {
-        if (this.ytReady && this.ytPlayer && typeof this.ytPlayer.playVideo === "function") {
-          if (this.pendingStartSeek) {
-            this.applyStartTime();
-          }
-          this.applyVolume();
-          this.ytPlayer.playVideo();
-          this.startYoutubeProgressLoop();
-          this.isPlaying = true;
-        } else {
-          this.ytPendingPlay = true;
-          this.isPlaying = true;
-        }
-      } else if (this.mode === "file") {
+      if (this.mode === "file") {
+        this.isLoading = true;
+        this.emitState();
         try {
           if (!this.fileSourceNode && !this.audioEl.src.startsWith("http")) {
             // Connect local/blob/relative audio to analyser when CORS allows
@@ -490,37 +274,54 @@
           }
           this.audioEl.volume = this.muted ? 0 : this.volume;
           await this.audioEl.play();
-          this.isPlaying = true;
+          if (request !== this.playRequest) return;
+          this.isLoading = false;
         } catch (err) {
-          console.warn("Audio playback blocked or failed, switching to synth:", err);
-          this.mode = "synth";
-          this.startSynth();
-          this.isPlaying = true;
+          // A pause or source replacement can reject an older play promise.
+          if (request !== this.playRequest) return;
+          if (err.name === "AbortError" || err.name === "NotAllowedError") {
+            this.pause();
+          } else {
+            this.fallbackToSynth();
+          }
+          return;
         }
       } else {
         this.startSynth();
-        this.isPlaying = true;
       }
 
+      this.isPlaying = true;
       this.startVisualizerLoop();
       this.emitState();
     }
 
-    pause() {
+    stopPlayback() {
+      this.playRequest++;
+      this.isLoading = false;
       this.isPlaying = false;
-      this.ytPendingPlay = false;
-      if (this.mode === "youtube") {
-        this.stopYoutubePlayback();
-      } else if (this.mode === "file") {
-        this.audioEl.pause();
-      } else {
-        this.stopSynth();
-      }
+      this.audioEl.pause();
+      if (this.videoReady) this.videoPlayer.pauseVideo();
+      clearTimeout(this.videoLoadTimer);
+      clearInterval(this.videoProgressTimer);
+      this.stopSynth();
+    }
+
+    pause() {
+      this.stopPlayback();
       this.emitState();
     }
 
+    restart() {
+      if (this.mode !== "synth") this.applyStartTime();
+      else {
+        this.stopPlayback();
+        this.chordIndex = 0;
+      }
+      return this.play();
+    }
+
     toggle() {
-      if (this.isPlaying) {
+      if (this.isPlaying || this.isLoading) {
         this.pause();
       } else {
         this.play();
@@ -529,7 +330,8 @@
 
     setVolume(val) {
       this.volume = Math.max(0, Math.min(1, val));
-      if (this.volume > 0 && this.muted) {
+      if (this.volume > 0) {
+        this.lastVolume = this.volume;
         this.muted = false;
       }
       this.applyVolume();
@@ -537,6 +339,7 @@
     }
 
     toggleMute() {
+      if (this.volume === 0) return this.setVolume(this.lastVolume);
       this.muted = !this.muted;
       this.applyVolume();
       this.emitState();
@@ -544,52 +347,167 @@
 
     applyVolume() {
       const effective = this.muted ? 0 : this.volume;
+      this.audioEl.muted = effective === 0;
       this.audioEl.volume = effective;
+      if (this.videoReady) {
+        this.videoPlayer.setVolume(Math.round(effective * 100));
+        if (effective > 0) this.videoPlayer.unMute();
+        else this.videoPlayer.mute();
+      }
       if (this.masterGain && this.ctx) {
         this.masterGain.gain.setTargetAtTime(effective, this.ctx.currentTime, 0.04);
-      }
-      if (this.ytReady && this.ytPlayer) {
-        try {
-          this.ytPlayer.setVolume(Math.round(this.volume * 100));
-          if (this.muted || this.volume === 0) {
-            this.ytPlayer.mute();
-          } else {
-            this.ytPlayer.unMute();
-          }
-        } catch (_) {}
       }
     }
 
     seek(percent) {
-      const clamped = Math.max(0, Math.min(100, percent));
-      const dur = this.getDuration();
-      if (!dur) return;
-      const target = (clamped / 100) * dur;
-      if (this.mode === "youtube" && this.ytReady && this.ytPlayer) {
-        this.ytPlayer.seekTo(target, true);
+      if (this.mode === "youtube" && this.videoReady) {
+        this.videoPlayer.seekTo(this.getDuration() * Math.max(0, Math.min(100, percent)) / 100, true);
         this.pendingStartSeek = false;
-        this.onProgress({ current: target, duration: dur, percent: clamped });
-      } else if (this.mode === "file") {
+        this.reportVideoProgress();
+      } else if (this.mode === "file" && this.audioEl.duration) {
+        const target = (Math.max(0, Math.min(100, percent)) / 100) * this.audioEl.duration;
         this.audioEl.currentTime = target;
         this.pendingStartSeek = false;
       }
     }
 
     getCurrentTime() {
-      if (this.mode === "youtube" && this.ytReady && this.ytPlayer?.getCurrentTime) {
-        return this.ytPlayer.getCurrentTime() || 0;
-      }
+      if (this.mode === "youtube" && this.videoReady) return this.videoPlayer.getCurrentTime() || 0;
       return this.mode === "file" ? this.audioEl.currentTime || 0 : 0;
     }
 
     getDuration() {
-      if (this.mode === "youtube" && this.ytReady && this.ytPlayer?.getDuration) {
-        const dur = this.ytPlayer.getDuration();
-        return Number.isFinite(dur) ? dur : 0;
-      }
+      if (this.mode === "youtube" && this.videoReady) return this.videoPlayer.getDuration() || 0;
       return this.mode === "file" && Number.isFinite(this.audioEl.duration)
         ? this.audioEl.duration
         : 0;
+    }
+
+    async playVideo() {
+      const host = document.getElementById("youtube-player");
+      const id = this.videoId;
+      this.isLoading = true;
+      this.emitState();
+      host.hidden = false;
+      clearTimeout(this.videoLoadTimer);
+      this.videoLoadTimer = setTimeout(() => this.useAudioFallback(), 12_000);
+      if (this.videoReady) {
+        this.videoPlayer.playVideo();
+        return;
+      }
+
+      const request = ++this.playRequest;
+      if (this.videoPlayer) return;
+
+      try {
+        await MusicEngine.loadVideoApi();
+        if (request !== this.playRequest || this.videoId !== id) return;
+        const mount = document.createElement("div");
+        host.replaceChildren(mount);
+        this.videoPlayer = new window.YT.Player(mount, {
+          videoId: id,
+          width: "100%",
+          height: "100%",
+          playerVars: { origin: location.origin, playsinline: 1 },
+          events: {
+            onReady: ({ target }) => {
+              if (this.videoPlayer !== target) return;
+              this.videoReady = true;
+              this.applyVolume();
+              if (this.isLoading) {
+                this.applyStartTime();
+                target.playVideo();
+              }
+            },
+            onStateChange: ({ target, data }) => {
+              if (this.videoPlayer !== target) return;
+              const status = window.YT.PlayerState;
+              if (data === status.PLAYING || data === status.PAUSED) {
+                this.isPlaying = data === status.PLAYING;
+                this.isLoading = false;
+                clearTimeout(this.videoLoadTimer);
+                clearInterval(this.videoProgressTimer);
+                this.reportVideoProgress();
+                if (this.isPlaying) {
+                  this.videoProgressTimer = setInterval(() => this.reportVideoProgress(), 250);
+                  this.startVisualizerLoop();
+                }
+                this.emitState();
+              } else if (data === status.ENDED) {
+                this.applyStartTime();
+                if (this.isPlaying) target.playVideo();
+              }
+            },
+            onAutoplayBlocked: ({ target }) => {
+              if (this.videoPlayer !== target) return;
+              clearTimeout(this.videoLoadTimer);
+              this.isLoading = false;
+              this.emitState();
+            },
+            onError: ({ target }) => {
+              if (this.videoPlayer === target) this.useAudioFallback();
+            },
+          },
+        });
+      } catch (_) {
+        if (request === this.playRequest) this.useAudioFallback();
+      }
+    }
+
+    static loadVideoApi() {
+      if (window.YT?.Player) return Promise.resolve();
+      if (MusicEngine.videoApi) return MusicEngine.videoApi;
+      MusicEngine.videoApi = new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        const timeout = setTimeout(fail, 8_000);
+        function fail() {
+          clearTimeout(timeout);
+          script.remove();
+          reject(new Error("YouTube player did not load"));
+        }
+        window.onYouTubeIframeAPIReady = () => {
+          clearTimeout(timeout);
+          resolve();
+        };
+        script.src = "https://www.youtube.com/iframe_api";
+        script.async = true;
+        script.onerror = fail;
+        document.head.appendChild(script);
+      }).catch((error) => {
+        MusicEngine.videoApi = null;
+        throw error;
+      });
+      return MusicEngine.videoApi;
+    }
+
+    reportVideoProgress() {
+      const current = this.getCurrentTime();
+      const duration = this.getDuration();
+      if (this.isPlaying && this.endTime > this.startTime && current >= this.endTime) {
+        this.applyStartTime();
+        return;
+      }
+      this.onProgress({ current, duration, percent: duration ? (current / duration) * 100 : 0 });
+    }
+
+    destroyVideo() {
+      const player = this.videoPlayer;
+      this.videoReady = false;
+      this.videoPlayer = null;
+      player?.destroy();
+      const host = document.getElementById("youtube-player");
+      host.hidden = true;
+      host.replaceChildren();
+    }
+
+    useAudioFallback() {
+      const resume = this.isPlaying || this.isLoading;
+      this.configure({
+        audioUrl: this.audioEl.getAttribute("src"),
+        title: this.title,
+        artist: this.artist,
+      });
+      if (resume) this.play();
     }
 
     startSynth() {
@@ -703,6 +621,7 @@
     emitState() {
       this.onStateChange({
         isPlaying: this.isPlaying,
+        onLoading: this.isLoading,
         mode: this.mode,
         title: this.title,
         artist: this.artist,
