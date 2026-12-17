@@ -1,7 +1,7 @@
 /**
  * Music Player & Ambient Synth Engine for rawxst.
  * Supports custom MP3/WAV/OGG files (via URL or local file picker)
- * AND includes a lush built-in Web Audio ambient synth loop fallback.
+ * Includes an ambient loop for profiles without a configured track.
  */
 
 (function () {
@@ -10,6 +10,7 @@
       this.onStateChange = options.onStateChange || (() => {});
       this.onProgress = options.onProgress || (() => {});
       this.onVisualizer = options.onVisualizer || (() => {});
+      this.onError = options.onError || (() => {});
 
       this.mode = "synth"; // "file" | "synth"
       this.isPlaying = false;
@@ -118,14 +119,14 @@
 
       audio.addEventListener("error", () => {
         if (audio !== this.audioEl || this.mode !== "file" || audio.error?.code === 1) return;
-        this.fallbackToSynth();
+        if (this.isPlaying || this.isLoading) this.reportTrackError();
       });
     }
 
-    fallbackToSynth() {
-      const resume = this.isPlaying || this.isLoading;
-      this.configure({ title: "Midnight Drift (Ambient Fallback)", artist: "rawxst radio" });
-      if (resume) this.play();
+    reportTrackError() {
+      this.pause();
+      this.onProgress({ current: 0, duration: 0, percent: 0 });
+      this.onError();
     }
 
     ensureAudioContext() {
@@ -230,6 +231,7 @@
               // Ignore if already connected or restricted
             }
           }
+          if (this.audioEl.error) this.audioEl.load();
           if (this.pendingStartSeek) {
             this.applyStartTime();
           }
@@ -240,10 +242,10 @@
         } catch (err) {
           // A pause or source replacement can reject an older play promise.
           if (request !== this.playRequest) return;
-          if (err.name === "AbortError" || err.name === "NotAllowedError") {
+          if (err.name === "AbortError") {
             this.pause();
           } else {
-            this.fallbackToSynth();
+            this.reportTrackError();
           }
           return;
         }

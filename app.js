@@ -140,6 +140,12 @@
   }
 
   const musicEngine = new window.MusicEngine({
+    onError: () => {
+      const hasAppleLink = musicEngine.artist !== "Local Audio" && parseAppleMusicUrl(state.music.appleMusicUrl);
+      showToast(hasAppleLink
+        ? "Preview unavailable. Open the track from the music menu."
+        : "Couldn’t play this audio file. Check the source and try again.");
+    },
     onStateChange: (m) => {
       byId("music-title").textContent = m.title;
       byId("music-artist").textContent = m.artist;
