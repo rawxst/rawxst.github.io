@@ -110,7 +110,6 @@
           <input id="music-progress" type="range" min="0" max="100" step="0.2" value="0" aria-label="Playback position" disabled />
           <span id="music-duration">–:––</span>
         </div>
-        <div id="youtube-player" hidden></div>
         <div id="apple-music-wrap" class="apple-embed-drawer hidden">
             <iframe
               id="apple-music-iframe"
@@ -310,15 +309,11 @@
 
         <div id="tab-music" class="tab-panel">
           <label class="field">
-            <span>YouTube link for the full track</span>
-            <input name="youtubeUrl" type="url" placeholder="https://www.youtube.com/watch?v=..." />
-          </label>
-          <label class="field">
             <span>Apple Music link</span>
             <input name="appleMusicUrl" type="url" placeholder="https://music.apple.com/us/album/..." />
           </label>
           <label class="field">
-            <span>Audio file URL (used as backup when YouTube is unavailable)</span>
+            <span>Audio file URL (optional)</span>
             <input name="musicAudioUrl" type="text" placeholder="./assets/music.mp3 or https://..." />
           </label>
           <label class="field">

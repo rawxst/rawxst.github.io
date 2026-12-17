@@ -57,6 +57,7 @@
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const result = mergeDeep(base, JSON.parse(saved));
+        delete result.music.youtubeUrl;
         if (result.theme.backgroundUrl === "./assets/alpine-dusk.png") {
           result.theme.backgroundUrl = "./assets/alpine-dusk.jpg";
         }
@@ -68,6 +69,7 @@
       const previous = JSON.parse(previousAlpine || localStorage.getItem("rawxst_profile_v5"));
       if (previous) {
         const upgraded = mergeDeep(base, previous);
+        delete upgraded.music.youtubeUrl;
         if (!previousAlpine) {
           if (upgraded.theme.backgroundUrl === "./assets/bg.jpg") {
             upgraded.theme.backgroundUrl = base.theme.backgroundUrl;
@@ -654,7 +656,7 @@
       renderMusicCover();
       musicEngine.title = state.music.title;
       musicEngine.artist = state.music.artist;
-      if (item.previewUrl && !state.music.audioUrl && !state.music.youtubeUrl && !appleEmbedExpanded) {
+      if (item.previewUrl && !state.music.audioUrl && !appleEmbedExpanded) {
         const shouldResume = musicEngine.isPlaying || musicEngine.isLoading;
         musicEngine.configure({
           ...state.music,
@@ -779,7 +781,6 @@
     form.discordStatus.value = state.discord.status || "dnd";
     form.discordStatusLine.value = state.discord.statusLine || "";
 
-    form.youtubeUrl.value = state.music.youtubeUrl || "";
     form.appleMusicUrl.value = state.music.appleMusicUrl || "";
     form.musicAudioUrl.value = state.music.audioUrl || "";
     form.musicCoverUrl.value = state.music.coverUrl || "";
@@ -878,7 +879,6 @@
     appleEmbedExpanded = !appleEmbedExpanded;
     if (appleEmbedExpanded) {
       musicEngine.pause();
-      byId("youtube-player").hidden = true;
     }
     renderAppleMusic();
   });
@@ -1107,14 +1107,6 @@
       return;
     }
     const prevAudio = state.music.audioUrl;
-    const prevYoutube = state.music.youtubeUrl || "";
-    const youtubeUrl = form.youtubeUrl.value.trim();
-    if (youtubeUrl && !window.MusicEngine.parseYoutubeId(youtubeUrl)) {
-      switchTab("tab-music");
-      form.youtubeUrl.focus();
-      showToast("Enter a valid YouTube video link.");
-      return;
-    }
     const prevApple = state.music.appleMusicUrl;
     let rawAppleUrl = form.appleMusicUrl.value.trim();
     let rawAudioUrl = form.musicAudioUrl.value.trim();
@@ -1131,7 +1123,7 @@
 
     const appleChanged = rawAppleUrl !== prevApple;
     if (appleChanged && rawAudioUrl === prevAudio) rawAudioUrl = "";
-    const sourceChanged = appleChanged || rawAudioUrl !== prevAudio || youtubeUrl !== prevYoutube;
+    const sourceChanged = appleChanged || rawAudioUrl !== prevAudio;
     if (appleChanged) appleEmbedExpanded = false;
 
     state.profile.name = form.profileName.value.trim() || "rawxst";
@@ -1166,7 +1158,6 @@
     state.discord.status = form.discordStatus.value;
     state.discord.statusLine = form.discordStatusLine.value.trim();
 
-    state.music.youtubeUrl = youtubeUrl;
     state.music.appleMusicUrl = rawAppleUrl;
     state.music.audioUrl = rawAudioUrl;
     const cover = form.musicCoverUrl.value.trim();
@@ -1194,7 +1185,7 @@
     if (sourceChanged) {
       const wasPlaying = musicEngine.isPlaying || musicEngine.isLoading;
       musicEngine.configure(state.music);
-      if (wasPlaying && (state.music.youtubeUrl || state.music.audioUrl || !state.music.appleMusicUrl)) musicEngine.play();
+      if (wasPlaying && (state.music.audioUrl || !state.music.appleMusicUrl)) musicEngine.play();
     } else {
       if (musicEngine.artist !== "Local Audio") {
         musicEngine.title = state.music.title;
